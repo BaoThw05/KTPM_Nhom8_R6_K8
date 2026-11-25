@@ -25,20 +25,13 @@ COPY pnpm-lock.yaml .
 RUN pnpm fetch
 
 COPY --chown=node:node . .
-RUN <<EOF
-	set -ex
-	pnpm install --recursive --offline --frozen-lockfile
-	npm_config_workspace_concurrency=2 pnpm --recursive --filter '!e2e' run build
-	pnpm --filter directus deploy --legacy --prod dist
-	cd dist
-	# Regenerate package.json file with essential fields only
-	# (see https://github.com/directus/directus/issues/20338)
-	node -e '
-		const f = "package.json", {name, version, type, exports, bin} = require(`./${f}`), {packageManager} = require(`../${f}`);
-		fs.writeFileSync(f, JSON.stringify({name, version, type, exports, bin, packageManager}, null, 2));
-	'
+RUN set -eux; \
+	pnpm install --recursive --offline --frozen-lockfile && \
+	npm_config_workspace_concurrency=2 pnpm --recursive --filter '!e2e' run build && \
+	pnpm --filter directus deploy --legacy --prod dist && \
+	cd dist && \
+	node -e 'const fs = require("node:fs"); const f = "package.json"; const {name, version, type, exports, bin} = require(`./${f}`); const {packageManager} = require(`../${f}`); fs.writeFileSync(f, JSON.stringify({name, version, type, exports, bin, packageManager}, null, 2));' && \
 	mkdir -p database extensions uploads
-EOF
 
 ####################################################################################################
 ## Create Production Image
