@@ -49,6 +49,10 @@ node --test --test-reporter=junit .\tests\member-2\member-2.test.mjs > .\artifac
 
 Đính kèm log đầu ra và báo cáo JUnit vào Phần G. Bộ test này bao phủ 3/3 test case của Thành viên 2; không dùng kết quả của nó để khẳng định 9/9 test case toàn nhóm đã đạt.
 
+### Lần chạy hiện tại
+
+Ngày 2026-11-28, `pnpm test:dast:member2` chưa chạy vì máy đang dùng Node.js `24.13.0`, trong khi repository yêu cầu Node.js 22. Chạy trực tiếp `node --test` khởi động được runner nhưng cả 3 test bị hủy ở bước chuẩn bị vì chưa có `DAST_TESTER_COLLECTIONS` trong `.env.dast`; chưa có kết quả Pass/Fail nghiệp vụ. Log lần chạy được lưu tại [member-2-node-test.log](../../artifacts/member-2-node-test.log). Cần dùng Node.js 22 và điền `.env.dast` bằng thông tin tài khoản local hợp lệ rồi chạy lại.
+
 ## Quét OpenAPI bằng OWASP ZAP
 
 Script chạy ZAP API Scanner trên OpenAPI tại `/server/specs/oas`, xuất báo cáo HTML và JSON vào `artifacts/`:

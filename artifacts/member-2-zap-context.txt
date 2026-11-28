@@ -19,4 +19,6 @@ WARN findings:
 - Unexpected Content-Type was returned (2 instances)
 - X-Content-Type-Options Header Missing (1 instance)
 
-The OpenAPI scan did not include authenticated authorization testing for /collections or /items/posts. The node:test suite needs valid local admin and QA credentials in .env.dast and has not yet been run.
+The OpenAPI scan did not include authenticated authorization testing for /collections or /items/posts. The node:test suite needs valid local admin and QA credentials in .env.dast; its later execution attempt is documented below.
+
+Node test execution on 2026-11-28: pnpm refused Node.js v24.13.0 because the repository requires Node.js 22. Direct node --test started but canceled all three tests because DAST_TESTER_COLLECTIONS was missing from .env.dast. See member-2-node-test.log. No application-level Pass/Fail result was produced.
