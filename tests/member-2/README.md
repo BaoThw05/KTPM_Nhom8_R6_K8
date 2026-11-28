@@ -6,17 +6,16 @@ Bộ test dùng `node:test` để kiểm tra ba kịch bản DAST được giao:
 
 | Mã | Input | Precondition | Expected result / invariant | Dữ liệu test |
 | --- | --- | --- | --- | --- |
-| AUTHZ-02 | `GET /collections` lần lượt bằng admin token, QA token và không token | Directus healthy; admin và QA Tester hoạt động; QA chỉ được phép xem các collection trong `DAST_TESTER_COLLECTIONS` | Admin nhận HTTP 200 và tối thiểu số collection cấu hình; QA nhận HTTP 200 và danh sách collection khớp chính xác cấu hình; anonymous nhận HTTP 401 hoặc 403 | Danh sách collection trong `.env.dast`, mặc định là `posts` |
+| AUTHZ-02 | `GET /collections` lần lượt bằng admin token, QA token và không token | Directus healthy; admin và QA Tester hoạt động; QA chỉ được phép xem các collection trong `DAST_TESTER_COLLECTIONS` | Admin nhận HTTP 200 và tối thiểu số collection cấu hình; QA nhận HTTP 200 và danh sách collection khớp chính xác cấu hình; anonymous nhận HTTP 401 hoặc 403 | Danh sách collection thực tế trong `.env.dast`; permission metadata cần thiết gồm `directus_collections` |
 | QUERY-01 | `GET /items/posts?filter[title][_eq]=DAST sample post` bằng QA token | Collection `posts` tồn tại; QA có quyền read; fixture có tiêu đề đã cấu hình | HTTP 200; trả ít nhất một item; tất cả item có `title` khớp tuyệt đối | Bài viết `DAST sample post` |
 | QUERY-02 | Cùng endpoint với giá trị `DAST harmless' OR '1'='1` | Như QUERY-01; dữ liệu thử nghiệm có thể đọc | HTTP 200 hoặc 400, không phải 5xx; không lộ lỗi PostgreSQL/Knex/stack trace; nếu 200 thì mọi item vẫn phải khớp đúng chuỗi lọc | Chuỗi SQLi chỉ là giá trị filter, không thực thi SQL tùy ý |
 
 ## Chuẩn bị và dependency
 
-- Docker Engine và Docker Compose; Directus chạy tại `http://localhost:8055`.
+- Docker Engine và Docker Compose; Directus chạy tại `http://localhost:8055` (hoặc cổng local đã cấu hình, hiện là 8056 cho stack `directus-dast`).
 - Node.js 22; không cần thư viện npm bổ sung. Test dùng `node:test`, `fetch`, `URLSearchParams` tích hợp sẵn.
-- Tài khoản admin và tài khoản QA Tester đã được khởi tạo ở Giai đoạn 1.
-- QA Tester có quyền read trên `posts`; cấu hình quyền collection phù hợp với `DAST_TESTER_COLLECTIONS`.
-- Collection `posts` có field `title` và ít nhất một bài viết fixture.
+- Tài khoản admin có `admin_access=true`.
+- Collection `posts` có field `title` và bài viết fixture `DAST sample post`.
 
 Tạo file cấu hình cục bộ từ mẫu:
 
@@ -24,7 +23,13 @@ Tạo file cấu hình cục bộ từ mẫu:
 Copy-Item .\.env.dast.example .\.env.dast
 ```
 
-Điền mật khẩu thật trong `.env.dast` trên máy chạy test. File này bị Git bỏ qua; không commit mật khẩu hoặc token. Cấu hình collection phải khớp với quyền thực tế mà Directus trả về cho QA Tester.
+Điền email và mật khẩu admin local trong `.env.dast`, sau đó khởi tạo fixture, role và tài khoản QA giới hạn quyền bằng:
+
+```powershell
+node .\scripts\provision-member2.mjs
+```
+
+Script tạo hoặc xác nhận bài viết fixture, cấp quyền read cho `posts` và metadata cần thiết để gọi `/collections`, rồi tạo/cập nhật `qa.tester@example.com`. Mật khẩu QA được sinh ngẫu nhiên và lưu trong `.env.dast`; file này bị Git bỏ qua. Không commit mật khẩu hoặc token. Script cập nhật `DAST_TESTER_COLLECTIONS` theo danh sách Directus thực sự trả về cho QA.
 
 ## Chạy test và lưu log
 
@@ -49,9 +54,9 @@ node --test --test-reporter=junit .\tests\member-2\member-2.test.mjs > .\artifac
 
 Đính kèm log đầu ra và báo cáo JUnit vào Phần G. Bộ test này bao phủ 3/3 test case của Thành viên 2; không dùng kết quả của nó để khẳng định 9/9 test case toàn nhóm đã đạt.
 
-### Lần chạy hiện tại
+### Kết quả lần chạy hiện tại
 
-Ngày 2026-11-28, `pnpm test:dast:member2` chưa chạy vì máy đang dùng Node.js `24.13.0`, trong khi repository yêu cầu Node.js 22. Chạy trực tiếp `node --test` khởi động được runner nhưng cả 3 test bị hủy ở bước chuẩn bị vì chưa có `DAST_TESTER_COLLECTIONS` trong `.env.dast`; chưa có kết quả Pass/Fail nghiệp vụ. Log lần chạy được lưu tại [member-2-node-test.log](../../artifacts/member-2-node-test.log). Cần dùng Node.js 22 và điền `.env.dast` bằng thông tin tài khoản local hợp lệ rồi chạy lại.
+Ngày 2026-11-28, ba test chạy bằng Node.js `22.23.3` trong container `directus-dast`: AUTHZ-02, QUERY-01 và QUERY-02 đều đạt (`3 passed, 0 failed`). Execution log: [member-2-node-test.log](../../artifacts/member-2-node-test.log). Máy host hiện dùng Node.js `24.13.0`, vì vậy lệnh `pnpm test:dast:member2` yêu cầu chạy trên Node.js 22.
 
 ## Quét OpenAPI bằng OWASP ZAP
 

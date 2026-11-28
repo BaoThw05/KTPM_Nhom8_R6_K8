@@ -21,4 +21,4 @@ WARN findings:
 
 The OpenAPI scan did not include authenticated authorization testing for /collections or /items/posts. The node:test suite needs valid local admin and QA credentials in .env.dast; its later execution attempt is documented below.
 
-Node test execution on 2026-11-28: pnpm refused Node.js v24.13.0 because the repository requires Node.js 22. Direct node --test started but canceled all three tests because DAST_TESTER_COLLECTIONS was missing from .env.dast. See member-2-node-test.log. No application-level Pass/Fail result was produced.
+Node test execution on 2026-11-28: AUTHZ-02, QUERY-01, and QUERY-02 passed (3 passed, 0 failed) in the Directus DAST container using Node.js v22.23.3. See member-2-node-test.log. Host Node.js v24.13.0 was not used for the final test run.
