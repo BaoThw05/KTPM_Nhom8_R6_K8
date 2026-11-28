@@ -9,6 +9,7 @@
 		"lint": "eslint --cache .",
 		"lint:style": "stylelint '**/*.{css,scss,vue}' --ignore-path .gitignore --cache",
 		"test": "pnpm --recursive test",
+		"test:dast:member2": "node --test --test-reporter=spec tests/member-2/member-2.test.mjs",
 		"test:coverage": "pnpm --recursive test:coverage"
 	},
 	"devDependencies": {
