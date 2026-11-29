@@ -1,0 +1,4 @@
+.env.dast
+reports/
+
+!.env.dast.example
