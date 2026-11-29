@@ -3,21 +3,19 @@
 ## Phiên bản mã nguồn
 
 Mã nguồn kiểm thử được lưu trong repository `https://github.com/BaoThw05/KTPM_Nhom8_R6_K8`, nhánh `feature/test`.
-Sau khi lấy commit cuối của bộ test, ghi SHA đầy đủ bằng `git rev-parse HEAD` vào báo cáo nộp. Trên máy mới, checkout
-đúng SHA đó (không dùng nhánh đang thay đổi):
+Phiên bản bộ kiểm thử được ghim bằng tag `dast-suite-2026-11-29`, trỏ tới commit
+`ee3b011c672e62568c6dfff9af5aa112d50360c7`. Trên máy mới, checkout tag này (không dùng nhánh đang thay đổi):
 
 ```powershell
 git clone https://github.com/BaoThw05/KTPM_Nhom8_R6_K8.git
 cd KTPM_Nhom8_R6_K8
-git fetch origin feature/test
-git checkout <SHA-đầy-đủ-đã-ghim>
+git fetch --tags origin
+git checkout dast-suite-2026-11-29
 git status --short
 ```
 
-SHA nền đã có trước khi đóng gói thay đổi hiện tại là
-`e97f235651f80e5f2f4e5c7c90e50b194ead8db7`. SHA này **chưa chứa** các thay đổi chưa commit của bộ test 9 ca. Vì thế,
-không dùng SHA nền để tái lập phiên bản cuối; thay placeholder ở trên bằng SHA commit được tạo sau khi merge/commit các
-file test thành viên 2 và 3. Lệnh lấy SHA chính xác ngay sau commit là `git rev-parse HEAD`.
+Xác nhận tag trỏ đúng commit bằng `git rev-parse dast-suite-2026-11-29^{commit}`. SHA được in phải là
+`ee3b011c672e62568c6dfff9af5aa112d50360c7`.
 
 ## Phiên bản công cụ và cấu hình
 
