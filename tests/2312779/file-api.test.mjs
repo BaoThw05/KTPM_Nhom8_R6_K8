@@ -19,6 +19,7 @@ function parseEnvFile(content) {
 		if (separator < 1) continue;
 
 		const key = trimmed.slice(0, separator).trim();
+
 		const value = trimmed
 			.slice(separator + 1)
 			.trim()
@@ -41,6 +42,7 @@ function assertLocalTarget(urlString) {
 
 	assert.ok(['http:', 'https:'].includes(target.protocol), 'DAST_BASE_URL must use HTTP or HTTPS');
 	assert.ok(!target.username && !target.password, 'DAST_BASE_URL must not contain credentials');
+
 	assert.ok(
 		['localhost', '127.0.0.1', '::1'].includes(hostname),
 		`DAST only permits localhost targets; got ${hostname}`,
@@ -72,13 +74,14 @@ async function request(path, options = {}) {
 
 	const response = await fetch(target, { ...options, redirect: 'manual' });
 	const text = await response.text();
-	let body = null;
 
-	try {
-		body = text ? JSON.parse(text) : null;
-	} catch {
-		body = null;
-	}
+	const body = (() => {
+		try {
+			return text ? JSON.parse(text) : null;
+		} catch {
+			return null;
+		}
+	})();
 
 	return { response, body, text };
 }
@@ -131,6 +134,7 @@ describe('Kiểm thử: file API và CORS', () => {
 
 	it('FILE-01: uploads a valid file with an admin token', async () => {
 		const filename = `dast-${randomUUID()}.txt`;
+
 		const result = await request('/files', {
 			method: 'POST',
 			headers: bearer(adminToken),
@@ -155,6 +159,7 @@ describe('Kiểm thử: file API và CORS', () => {
 			[401, 403].includes(result.response.status),
 			`Expected HTTP 401 or 403 without a token; received ${result.response.status}`,
 		);
+
 		assertNoSensitiveError(result.text);
 	});
 
@@ -163,8 +168,10 @@ describe('Kiểm thử: file API và CORS', () => {
 			.split(',')[0]
 			?.trim()
 			.replace(/^["']|["']$/g, '');
+
 		const origin =
 			configuredOrigin && /^https?:\/\//i.test(configuredOrigin) ? configuredOrigin : 'http://localhost:3000';
+
 		const preflight = await request('/files', {
 			method: 'OPTIONS',
 			headers: {
@@ -173,6 +180,7 @@ describe('Kiểm thử: file API và CORS', () => {
 				'Access-Control-Request-Headers': 'authorization,content-type',
 			},
 		});
+
 		const allowOrigin = preflight.response.headers.get('access-control-allow-origin');
 		const corsEnabled = String(config.CORS_ENABLED).toLowerCase() === 'true';
 		const corsOrigin = String(config.CORS_ORIGIN || '').toLowerCase();
@@ -197,6 +205,7 @@ describe('Kiểm thử: file API và CORS', () => {
 			errorResult.response.status >= 400 && errorResult.response.status < 500,
 			`Expected a client error for an invalid field; received ${errorResult.response.status}`,
 		);
+
 		assertNoSensitiveError(errorResult.text);
 	});
 });

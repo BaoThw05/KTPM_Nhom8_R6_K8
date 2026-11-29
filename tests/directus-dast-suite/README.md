@@ -6,10 +6,10 @@ Local-only test harness and Postman collection for:
 - `AUTH-02` — wrong password
 - `AUTHZ-01` — `/users/me` with Admin, Tester, missing, forged, and expired tokens
 
-| Test case | Inputs                                            | Preconditions                                 | Invariants                                                                                                   |
-| --------- | ------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| AUTH-01   | Valid Admin email and password                    | Local Directus is ready; Admin account exists | HTTP 200; access token is present; no internal error details are returned                                    |
-| AUTH-02   | Active Tester email and an incorrect password     | Tester account exists and is active           | HTTP 401; no access token; no stack trace or database details                                                |
+| Test case | Inputs                                            | Preconditions                                 | Invariants                                                                                                                                                  |
+| --------- | ------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AUTH-01   | Valid Admin email and password                    | Local Directus is ready; Admin account exists | HTTP 200; access token is present; no internal error details are returned                                                                                   |
+| AUTH-02   | Active Tester email and an incorrect password     | Tester account exists and is active           | HTTP 401; no access token; no stack trace or database details                                                                                               |
 | AUTHZ-01  | Valid Admin/Tester tokens, no token, forged token | Both accounts can log in                      | Valid tokens return their profile; restricted Tester fields may return only the user ID; missing/forged tokens return 401 or 403; no internal error details |
 
 The test runner refuses non-local target hostnames. The Compose stack publishes Directus only on `127.0.0.1:8055`;
@@ -72,8 +72,8 @@ npm test
 ```
 
 The tests load `.env.dast` from the repository root; existing process environment variables take precedence. The Compose
-stack configuration remains in `directus-dast-suite/.env.dast`. `DAST_BASE_URL` defaults to
-`http://127.0.0.1:8055`. The local-host guard runs before any HTTP request and redirects are not followed.
+stack configuration remains in `directus-dast-suite/.env.dast`. `DAST_BASE_URL` defaults to `http://127.0.0.1:8055`. The
+local-host guard runs before any HTTP request and redirects are not followed.
 
 To keep console evidence for the report:
 
