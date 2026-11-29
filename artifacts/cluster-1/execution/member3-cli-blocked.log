@@ -1,0 +1,25 @@
+Member 3 FILE/API test execution
+
+Runtime:
+- Node.js v22.23.5 (portable, session-local)
+- pnpm v10.27.0 (workspace-pinned)
+- Vitest v4.1.11
+- Windows; Docker Desktop installed but engine unavailable
+
+Preparation completed:
+- pnpm install --frozen-lockfile
+- pnpm --filter @directus/sandbox... build (workspace dependencies)
+- pnpm --filter @directus/sdk... build
+- pnpm --filter @directus/sandbox build
+
+Command:
+pnpm --filter e2e exec vitest run --project sqlite-sb tests/endpoints/files/files.sb.test.ts
+
+Result: BLOCKED; suite did not execute its test cases.
+Vitest found 19 test cases, all skipped because sandbox setup failed before tests ran.
+Docker reported: "Docker is not running or installation is missing".
+Docker Desktop reported: "Docker Desktop is unable to start".
+WSL diagnostic: Windows Subsystem for Linux is not installed.
+
+No FILE-01, FILE-02, or API-01 result is marked PASS or FAIL.
+Manual Postman requests were not sent because there is no running test instance.
