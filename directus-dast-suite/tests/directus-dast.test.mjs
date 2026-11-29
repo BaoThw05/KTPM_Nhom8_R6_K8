@@ -19,6 +19,7 @@ function parseEnvFile(content) {
 		if (separator < 1) continue;
 
 		const key = trimmed.slice(0, separator).trim();
+
 		const value = trimmed
 			.slice(separator + 1)
 			.trim()
@@ -112,6 +113,7 @@ async function assertDenied(path, headers = {}) {
 		[401, 403].includes(result.response.status),
 		`Expected HTTP 401 or 403 for ${path}; received ${result.response.status}`,
 	);
+
 	assertNoSensitiveError(result.text);
 
 	return result;
