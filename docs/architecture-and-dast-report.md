@@ -310,15 +310,14 @@ riêng; không đưa token, mật khẩu hoặc dữ liệu cá nhân vào log/�
       bộ.
 - [ ] Ghi rõ tên file, lệnh chạy, môi trường và kết quả thật; không đánh dấu PASS chỉ vì test đã được khai báo.
 
-Ba test nằm trong `tests/e2e/tests/endpoints/files/files.sb.test.ts`, chạy trong sandbox riêng; FILE-01 dọn file đã
-upload trong hook cleanup của suite. Từ thư mục gốc repo, chạy bằng
-`pnpm --filter e2e exec vitest run --project sqlite-sb tests/endpoints/files/files.sb.test.ts`.
+Ba test nằm trong `tests/e2e/tests/endpoints/files/files.security.test.ts`, thuộc project `sqlite` mặc định và chạy
+trong sandbox riêng; FILE-01 dọn file đã upload trong hook cleanup của suite. Từ thư mục gốc repo, chạy bằng
+`pnpm --filter e2e exec vitest run --project sqlite tests/endpoints/files/files.security.test.ts`.
 
-**Validation:** Đã tải Node.js v22.23.5 portable vào thư mục phiên làm việc, dùng pnpm v10.27.0 theo cấu hình repo, khôi
-phục dependency bằng `pnpm install --frozen-lockfile` và build sandbox, SDK cùng các workspace dependency cần thiết.
-Vitest tìm thấy 19 test trong file, nhưng toàn bộ bị skip vì sandbox setup thất bại: Docker Desktop báo không thể khởi
-động; WSL chưa được cài đặt. Không có test case FILE/API nào được thực thi hoặc đánh dấu PASS/FAIL. Chưa gửi Postman
-request vì không có instance test đang chạy.
+**Validation:** Lần chạy trước khi chuyển ba case vào project `sqlite` dùng Node.js v22.23.5 portable và pnpm v10.27.0;
+Vitest tìm thấy 19 test trong suite sandbox nhưng toàn bộ bị skip vì Docker Desktop không khởi động được do WSL chưa
+được cài. Ba case FILE/API hiện đã được đưa vào project `sqlite`, nhưng chưa có kết quả chạy xác nhận; không đánh dấu
+PASS/FAIL khi sandbox chưa khởi động. Chưa gửi Postman request vì không có instance test đang chạy.
 
 ### Kiểm tra thủ công bằng Postman
 
