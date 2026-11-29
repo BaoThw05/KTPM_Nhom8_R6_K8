@@ -312,9 +312,12 @@ riêng; không đưa token, mật khẩu hoặc dữ liệu cá nhân vào log/�
 Ba test nằm trong `tests/e2e/tests/endpoints/files/files.sb.test.ts`, chạy trong sandbox riêng; FILE-01 dọn file đã upload
 trong hook cleanup của suite. Chạy bằng `pnpm --filter e2e exec vitest run --project sqlite-sb tests/e2e/tests/endpoints/files/files.sb.test.ts`.
 
-**Validation bị chặn:** Vitest executable không khả dụng và Docker Engine không chạy được trong môi trường hiện tại.
-`http://localhost:8055/server/ping` cũng không phản hồi, và chưa có Postman app khả dụng được phát hiện. Vì vậy không
-ghi nhận test/HTTP request nào là PASS và chưa tạo log/ảnh giả lập.
+**Validation:** Node 22.23.5 đã được tải và xác minh trong session; `pnpm install --frozen-lockfile`, build sandbox
+dependencies và build E2E thành công. Vitest đã phát hiện 19 test trong suite, nhưng không chạy được vì sandbox không
+khởi động: Docker Engine chưa hoạt động. Docker Desktop báo Windows **Virtual Machine Platform** đang tắt; bật tính
+năng này cần PowerShell quyền quản trị và restart Windows. Chưa thực hiện thay đổi đó, nên không ghi nhận test nào PASS.
+`http://localhost:8055/server/ping` không phản hồi; chưa có Postman khả dụng, do đó chưa gửi request thủ công hay lưu
+log/ảnh minh chứng.
 
 ### Kiểm tra thủ công bằng Postman
 
