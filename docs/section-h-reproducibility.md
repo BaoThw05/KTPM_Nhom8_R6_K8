@@ -1,97 +1,147 @@
 # Phần H — Ghim phiên bản và chạy lại bộ DAST
 
-## Phiên bản mã nguồn
+Tài liệu này hướng dẫn dựng môi trường local và chạy lại 9 test case: AUTH-01, AUTH-02, AUTHZ-01, AUTHZ-02, QUERY-01,
+QUERY-02, FILE-01, FILE-02 và API-01. Các lệnh bên dưới dành cho Windows PowerShell.
 
-Mã nguồn kiểm thử được lưu trong repository `https://github.com/BaoThw05/KTPM_Nhom8_R6_K8`, nhánh `feature/test`. Phiên
-bản bộ kiểm thử được ghim bằng tag `dast-suite-2026-11-29`, trỏ tới commit `ee3b011c672e62568c6dfff9af5aa112d50360c7`.
-Trên máy mới, checkout tag này (không dùng nhánh đang thay đổi):
+## 1. Ghim phiên bản mã nguồn
+
+- Repo: `https://github.com/BaoThw05/KTPM_Nhom8_R6_K8`
+- Nhánh: `feature/test`
+- Commit chứa test Thành viên 1/2/3 và lệnh chạy gộp: `2f31178dec585c28a5de9d808aadd604249b976b`
+
+Clone và checkout đúng commit để kết quả không phụ thuộc vào các thay đổi mới hơn trên nhánh:
 
 ```powershell
 git clone https://github.com/BaoThw05/KTPM_Nhom8_R6_K8.git
 cd KTPM_Nhom8_R6_K8
-git fetch --tags origin
-git checkout dast-suite-2026-11-29
-git status --short
+git fetch origin feature/test
+git checkout 2f31178dec585c28a5de9d808aadd604249b976b
+git rev-parse HEAD
 ```
 
-Xác nhận tag trỏ đúng commit bằng `git rev-parse 'dast-suite-2026-11-29^{commit}'`. SHA được in phải là
-`ee3b011c672e62568c6dfff9af5aa112d50360c7`.
+Lệnh cuối phải in đúng SHA ở trên. Repo checkout sẽ ở chế độ detached HEAD; đó là trạng thái mong muốn khi chạy phiên
+bản đã ghim.
 
-## Phiên bản công cụ và cấu hình
+## 2. Công cụ cần cài
 
-- Node.js: nhánh 22; bản đã dùng trong môi trường phát triển là `22.23.5`.
-- pnpm: `10.27.0` (được khai báo trong `package.json`); dùng `pnpm-lock.yaml` để cài dependency đúng phiên bản.
-- Docker Engine và Docker Compose v2.
-- PostgreSQL: image `postgres:17-alpine`; Directus được build từ Dockerfile tại commit đã ghim, tag image local
-  `directus-local:12.5.0`.
-- Bộ test đọc cấu hình kiểm thử từ `.env.dast` tại thư mục gốc. File này chỉ dành cho test runner; Docker Compose đọc
-  cấu hình dịch vụ từ `.env`. Hai file đều là cấu hình local và không được commit.
-- Mặc định `DAST_BASE_URL` là `http://localhost:8055`; chỉ chạy bộ DAST với instance local.
-- ZAP chạy trong Docker qua `scripts/run-zap-member2.ps1`, nhập OpenAPI từ `/server/specs/oas`; output được ghi trong
-  `artifacts/`. Script hiện dùng tag image `stable`, tag này có thể thay đổi; để đối chiếu một lần scan cũ, giữ lại
-  version/digest image ZAP cùng báo cáo của lần chạy đó.
-- `.gitignore` bỏ qua `.env.dast` và toàn bộ `artifacts/`; log/HTML/JSON là bằng chứng local, không được tải lên repo.
+- Node.js 22; bộ test đã chạy với Node.js `22.23.5`.
+- pnpm `10.27.0`, phiên bản được khai báo trong `package.json`.
+- Docker Engine và Docker Compose v2. Docker Desktop là lựa chọn trên Windows.
 
-## Chạy lại trên Windows PowerShell
+Kiểm tra phiên bản:
 
-1. Cài Node.js 22 và pnpm 10.27.0, sau đó xác nhận phiên bản:
+```powershell
+node --version
+corepack enable
+corepack prepare pnpm@10.27.0 --activate
+pnpm --version
+docker --version
+docker compose version
+```
 
-   ```powershell
-   node --version
-   pnpm --version
-   ```
+## 3. Cấu hình môi trường local
 
-2. Tạo `.env.dast` từ file mẫu, rồi tạo `.env` ở thư mục gốc cho Docker Compose. Dùng cùng email/mật khẩu Admin ở cả hai
-   file. `.env` cần có các biến `SECRET`, `PUBLIC_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `DB_CLIENT=pg`, `DB_HOST=db`,
-   `DB_PORT=5432`, `DB_DATABASE`, `DB_USER` và `DB_PASSWORD`. Đặt một `SECRET` ngẫu nhiên dài ít nhất 32 ký tự và mật
-   khẩu database local; không dùng thông tin production. Khởi động stack:
+Có hai file cấu hình riêng:
 
-   ```powershell
-   docker compose --env-file .env -f docker-compose.deploy.yml up --build -d
-   docker compose --env-file .env -f docker-compose.deploy.yml ps
-   ```
+- `.env`: cấu hình Directus và PostgreSQL mà Docker Compose sử dụng.
+- `.env.dast`: email/mật khẩu và fixture mà test runner sử dụng.
 
-   Đợi Directus sẵn sàng:
+Tạo `.env` ở thư mục gốc với các giá trị local sau. Dùng mật khẩu riêng cho lần chạy này; không dùng credential
+production:
 
-   ```powershell
-   Invoke-RestMethod http://localhost:8055/server/health
-   ```
+```dotenv
+SECRET=replace-with-a-random-secret-at-least-32-characters
+PUBLIC_URL=http://localhost:8055
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=replace-with-a-local-admin-password
+DB_CLIENT=pg
+DB_HOST=db
+DB_PORT=5432
+DB_DATABASE=directus
+DB_USER=directus
+DB_PASSWORD=replace-with-a-local-database-password
+```
 
-   Lần chạy đầu sẽ khởi tạo database và tài khoản Admin. Tạo QA Tester bằng email/mật khẩu trong `.env.dast`, gán
-   policy/role phù hợp để đăng nhập và chỉ xem collection trong `DAST_TESTER_COLLECTIONS`. Tạo một post trong `posts` có
-   tiêu đề bằng `DAST_POST_TITLE` nếu chưa có. Không dùng dữ liệu hoặc thông tin đăng nhập production.
+Tạo cấu hình test từ mẫu:
 
-3. Tại thư mục gốc repo, cài dependencies và chạy toàn bộ 9 test Node.js:
+```powershell
+Copy-Item .env.dast.example .env.dast
+notepad .env.dast
+```
 
-   ```powershell
-   corepack enable
-   pnpm install --frozen-lockfile
-   pnpm test:dast
-   ```
+Trong `.env.dast`, điền cùng `ADMIN_EMAIL` và `ADMIN_PASSWORD` như `.env`, đặt mật khẩu cho `DAST_TEST_EMAIL` và
+`DAST_TEST_PASSWORD`, và kiểm tra `DAST_BASE_URL=http://localhost:8055`, `DAST_TESTER_COLLECTIONS=posts` cùng
+`DAST_POST_TITLE`. Các giá trị mẫu trong file không phải tài khoản đã được tạo sẵn.
 
-   Lưu log nếu cần nộp minh chứng:
+Không commit `.env` hoặc `.env.dast`. Hai file có thể chứa mật khẩu và đã được Git ignore.
 
-   ```powershell
-   New-Item -ItemType Directory -Force artifacts | Out-Null
-   pnpm test:dast 2>&1 | Tee-Object artifacts/node-dast.log
-   if ($LASTEXITCODE -ne 0) { throw 'Bộ DAST thất bại' }
-   ```
+## 4. Dựng ứng dụng và dữ liệu thử
 
-4. Quét OpenAPI bằng ZAP khi ứng dụng local đang chạy:
+Tại thư mục gốc repo, khởi chạy Directus và PostgreSQL:
 
-   ```powershell
-   ./scripts/run-zap-member2.ps1
-   ```
+```powershell
+docker compose --env-file .env -f docker-compose.deploy.yml up --build -d
+docker compose --env-file .env -f docker-compose.deploy.yml ps
+```
 
-   Báo cáo HTML/JSON và log được tạo dưới `artifacts/`. Xem các cảnh báo trong báo cáo; ZAP là kiểm tra DAST trên bề mặt
-   OpenAPI, không thay thế các test xác thực/phân quyền.
+Đợi API khỏe mạnh:
 
-5. Có thể dừng stack theo lệnh Docker Compose tương ứng với cấu hình nhóm. Chỉ xóa volume khi chấp nhận xóa database và
-   file upload dùng cho kiểm thử.
+```powershell
+Invoke-RestMethod http://localhost:8055/server/health
+```
 
-## Kiểm tra tính tái lập
+Ở lần khởi chạy đầu, Directus tạo Admin theo `.env`. Đăng nhập Admin UI tại `http://localhost:8055`, tạo một QA Tester
+đang active theo thông tin trong `.env.dast`, rồi cấp quyền đăng nhập và quyền đọc collection `posts`. Tạo ít nhất một
+post có `title` đúng bằng `DAST_POST_TITLE`. Các test tải file sẽ tự tạo và xóa file fixture.
 
-Sau khi commit bộ test cuối cùng, trên máy sạch checkout SHA đã ghi, chạy các lệnh ở trên và lưu lại phiên bản công cụ,
-log Node, log ZAP và báo cáo HTML/JSON. So sánh số test chạy, trạng thái pass/fail và các finding ZAP với báo cáo đã
-nộp. Không đưa `.env.dast` hoặc `artifacts/` vào commit; chia sẻ chúng riêng nếu giảng viên yêu cầu và đã loại bỏ thông
-tin nhạy cảm.
+## 5. Cài dependency và chạy đủ 9 test
+
+Tại thư mục gốc:
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm test:dast
+```
+
+Lệnh này dùng `node:test` để chạy ba nhóm test từ các file `tests/2312763/directus-dast.test.mjs`,
+`tests/2312794/directus-dast.test.mjs` và `tests/2312779/file-api.test.mjs`.
+
+## 6. Lưu log và báo cáo chỉ trên máy local
+
+`artifacts/` được `.gitignore` bỏ qua. Tạo log test và giữ nguyên mã thoát của lệnh để phát hiện lần chạy thất bại:
+
+```powershell
+New-Item -ItemType Directory -Force artifacts | Out-Null
+pnpm test:dast 2>&1 | Tee-Object -FilePath artifacts/node-dast.log
+$testExitCode = $LASTEXITCODE
+if ($testExitCode -ne 0) { throw "Bộ test DAST thất bại với mã $testExitCode" }
+```
+
+Để tạo báo cáo quét OpenAPI bằng OWASP ZAP, đảm bảo Docker và Directus local vẫn đang chạy rồi thực thi:
+
+```powershell
+./scripts/run-zap-member2.ps1
+```
+
+Script ghi log, báo cáo HTML và JSON trong `artifacts/`. ZAP dùng image tag `stable`, vì vậy tag có thể trỏ tới phiên
+bản khác theo thời gian; ghi lại digest image cùng báo cáo nếu cần so sánh chính xác giữa các lần quét.
+
+Không commit hoặc push `artifacts/`, `.env` hay `.env.dast`. Xác nhận một file log bị bỏ qua bởi Git bằng:
+
+```powershell
+git check-ignore artifacts/node-dast.log
+```
+
+## 7. Dừng môi trường
+
+Dừng container nhưng giữ database local:
+
+```powershell
+docker compose --env-file .env -f docker-compose.deploy.yml stop
+```
+
+Sau khi không cần database/file fixture nữa, xóa stack và volume local:
+
+```powershell
+docker compose --env-file .env -f docker-compose.deploy.yml down --volumes
+```
