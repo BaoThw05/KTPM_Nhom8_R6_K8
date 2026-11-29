@@ -192,9 +192,7 @@
 			"name": "API-01 - Error response does not leak internals",
 			"request": {
 				"method": "POST",
-				"header": [
-					{ "key": "Origin", "value": "{{allowedOrigin}}" }
-				],
+				"header": [{ "key": "Origin", "value": "{{allowedOrigin}}" }],
 				"url": {
 					"raw": "{{baseUrl}}/files",
 					"host": ["{{baseUrl}}"],
