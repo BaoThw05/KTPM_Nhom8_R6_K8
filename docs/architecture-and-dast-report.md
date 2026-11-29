@@ -287,3 +287,74 @@ lỗ hổng. Ghi lại tag/digest image ZAP thực tế vì tag `stable` có th�
 - Các dịch vụ tích hợp (SSO, mail, object storage) có thể phát sinh side effect; mặc định loại khỏi active scan.
 - Kết quả DAST gắn với cấu hình và thời điểm chạy; cần chạy lại sau thay đổi về auth, permission, middleware, routes
   hoặc exposure ra Internet.
+
+## E. Cụm 1 — Quản lý tệp và Cổng API
+
+> **Trạng thái:** đặc tả và ba test tự động đã được bổ sung; chưa có kết quả chạy test, kiểm tra Postman hoặc log/ảnh
+> minh chứng. Yêu cầu ban đầu cũng gọi nhóm nội dung này là “Cụm 3”; ở đây giữ nhãn “Cụm 1” theo yêu cầu hiện tại.
+
+Các request phải nhắm tới instance local/được nhóm cho phép kiểm thử. Dùng test account và collection/file fixture
+riêng; không đưa token, mật khẩu hoặc dữ liệu cá nhân vào log/ảnh chia sẻ.
+
+| Test case | Input | Precondition | Invariant / kỳ vọng |
+| --------- | ----- | ------------ | ------------------- |
+| **FILE-01 — Upload file hợp lệ** | `POST /files`, `Authorization: Bearer <test-token>`, `Content-Type: multipart/form-data`, trường file `file` chứa fixture hợp lệ theo loại/kích thước được cấu hình. | Directus và storage test đang healthy; token còn hiệu lực có quyền tạo file; fixture không chứa dữ liệu nhạy cảm; giới hạn upload được ghi nhận. | Response thành công trả metadata và ID file hợp lệ; metadata khớp fixture; file được lưu ở storage test và có thể đọc lại theo quyền. Không tạo bản ghi/file trùng ngoài thao tác được gửi. |
+| **FILE-02 — Chặn upload không token** | Cùng request multipart hợp lệ như FILE-01 nhưng bỏ `Authorization` (không gửi token/cookie xác thực). | Dùng instance/storage test cô lập; endpoint yêu cầu xác thực và không cấu hình public upload; ghi nhận trạng thái file trước request hoặc dùng fixture có thể đối chiếu. | Request bị từ chối (`401` trong test sandbox); không trả ID thành công; không tạo metadata hay object trong storage. Không phản hồi token, secret hoặc stack trace. |
+| **API-01 — Kiểm tra CORS và rò rỉ lỗi** | Gửi `OPTIONS` preflight tới endpoint API với `Origin` được phép, `Access-Control-Request-Method`/`Headers` phù hợp; lặp lại với Origin không được phép. Gửi thêm request lỗi đầu vào vô hại tới route kiểm thử để xem response lỗi. | Đã xác định `CORS_ORIGIN`/allowlist kỳ vọng và route hợp lệ trên instance; dùng Origin kiểm thử, không thay đổi cấu hình production; bật ghi nhận response headers/status/body. | Origin được phép chỉ nhận `Access-Control-Allow-Origin` đúng policy; Origin không được phép không được cấp quyền CORS. Response lỗi không lộ stack trace, đường dẫn nội bộ, secret, token hay thông tin nhạy cảm; lỗi vẫn dùng status/body phù hợp và không làm API mất healthy. |
+
+### Các hàm test tự động
+
+- [x] FILE-01: kiểm tra metadata và nội dung upload đọc lại được trong storage test.
+- [x] FILE-02: kiểm tra request thiếu token bị từ chối và không tạo metadata.
+- [x] API-01: kiểm tra preflight với Origin cho phép/không cho phép và response lỗi không chứa dấu hiệu stack/path nội bộ.
+- [ ] Ghi rõ tên file, lệnh chạy, môi trường và kết quả thật; không đánh dấu PASS chỉ vì test đã được khai báo.
+
+Ba test nằm trong `tests/e2e/tests/endpoints/files/files.sb.test.ts`, chạy trong sandbox riêng; FILE-01 dọn file đã upload
+trong hook cleanup của suite. Chạy bằng `pnpm --filter e2e exec vitest run --project sqlite-sb tests/e2e/tests/endpoints/files/files.sb.test.ts`.
+
+**Validation bị chặn:** Vitest executable không khả dụng và Docker Engine không chạy được trong môi trường hiện tại.
+`http://localhost:8055/server/ping` cũng không phản hồi, và chưa có Postman app khả dụng được phát hiện. Vì vậy không
+ghi nhận test/HTTP request nào là PASS và chưa tạo log/ảnh giả lập.
+
+### Kiểm tra thủ công bằng Postman
+
+- [ ] Tạo request `POST {{baseUrl}}/files`, chọn `form-data`, thêm key `file` kiểu **File**, đính kèm fixture an toàn.
+- [ ] Gửi một lần với token test có quyền (FILE-01), rồi gửi lại không có Authorization (FILE-02); đối chiếu status,
+  response body và việc file có/không tồn tại.
+- [ ] Gửi `OPTIONS` tới route API với Origin nằm trong allowlist và một Origin ngoài allowlist; kiểm tra
+  `Access-Control-Allow-Origin`, method và headers được cho phép.
+- [ ] Gửi request lỗi đầu vào vô hại; kiểm tra status/body không lộ stack trace hoặc dữ liệu nhạy cảm.
+- [ ] Lưu Postman collection/environment đã loại bỏ credential, request/response log đã che token/PII, và ảnh chụp
+  minh chứng vào `artifacts/cluster-1/`. Chỉ ghi nhận kết quả sau khi request thực sự chạy; không lưu secret trong
+  collection hoặc ảnh.
+
+**Bằng chứng hiện có:** chưa được cung cấp trong repository. Các bước trên là checklist, không phải kết quả kiểm thử.
+
+## F. Hướng dẫn tổng hợp findings cấu hình
+
+Tài liệu hiện ghi nhận ZAP Baseline **chưa chạy** và chưa có nội dung chi tiết cho Finding #01/#02. Vì vậy chưa thể kết
+luận nguyên nhân gốc rễ cụ thể mà không suy đoán. Khi có report ZAP và cấu hình liên quan, điền từng finding theo mẫu:
+
+| Finding | Cảnh báo / bằng chứng cụ thể | Cấu hình gây ra | Root cause đã xác minh | Ảnh hưởng | Khuyến nghị / trạng thái |
+| ------- | ---------------------------- | --------------- | ---------------------- | -------- | ------------------------ |
+| #01 | Chưa có report hoặc alert ID để đối chiếu | Chưa xác minh | Chưa kết luận — cần alert đầy đủ, request/response và cấu hình tại thời điểm scan | Chưa đánh giá | Bổ sung bằng chứng; xác minh trên instance local rồi mới triage |
+| #02 | Chưa có report hoặc alert ID để đối chiếu | Chưa xác minh | Chưa kết luận — cần alert đầy đủ, request/response và cấu hình tại thời điểm scan | Chưa đánh giá | Bổ sung bằng chứng; xác minh trên instance local rồi mới triage |
+
+Root cause chỉ được ghi là đã xác minh khi nêu được cấu hình/giá trị thực tế, đường đi tạo ra cảnh báo, và bằng chứng
+phân biệt lỗi cấu hình với false positive. Không đưa giá trị secret vào báo cáo; có thể nêu tên biến/cấu hình và đã
+che giá trị. Sau khi sửa, chạy lại probe/scan phù hợp và liên kết kết quả xác minh.
+
+## G. Metrics / Coverage — tổng hợp ba cụm
+
+Điền số liệu từ kết quả thực thi và bằng chứng của từng cụm. `Chưa có dữ liệu` không tương đương với 0% hoặc PASS.
+
+| Cụm | Test case đã đặc tả | Test đã chạy | PASS | FAIL | BLOCKED / chưa chạy | Coverage (đã chạy / đã đặc tả) | Bằng chứng |
+| ---- | ------------------- | ------------ | ---- | ---- | ------------------- | ------------------------------ | --------- |
+| Cụm 3 (nhãn trong yêu cầu ban đầu; cần xác nhận khác Cụm 1 hay không) | Chưa có dữ liệu | Chưa có dữ liệu | — | — | Chưa có dữ liệu | Chưa tính được | Chưa cung cấp |
+| Cụm 2 | Chưa có dữ liệu | Chưa có dữ liệu | — | — | Chưa có dữ liệu | Chưa tính được | Chưa cung cấp |
+| Cụm 1 — FILE/API | 3 (FILE-01, FILE-02, API-01) | 0 được xác nhận | 0 được xác nhận | 0 được xác nhận | 3 chưa có bằng chứng chạy | 0/3 đã xác nhận | Chưa có Postman log/ảnh |
+| **Tổng** | **Chưa đủ dữ liệu** | **Chưa đủ dữ liệu** | **Chưa đủ dữ liệu** | **Chưa đủ dữ liệu** | **Chưa đủ dữ liệu** | **Chưa tính được** | **Cần bổ sung bằng chứng cả ba cụm** |
+
+Coverage theo test case = số test case đã chạy có kết quả lưu được / tổng số test case đã đặc tả. Báo cáo riêng tỷ lệ
+PASS trên số đã chạy để không làm các test chưa chạy biến mất khỏi mẫu số. Cập nhật bảng sau khi nhập kết quả của Cụm 1,
+Cụm 2, test tự động FILE/API và kiểm tra Postman; liên kết log/ảnh đã loại credential, PII.

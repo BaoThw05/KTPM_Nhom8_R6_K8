@@ -10,6 +10,7 @@ import {
 	deleteFile,
 	type DirectusClient,
 	readAssetArrayBuffer,
+	readFile,
 	readFiles,
 	rest,
 	type RestClient,
@@ -119,6 +120,8 @@ beforeAll(async () => {
 		inspect: false,
 		prefix: `files-sb-${getUID()}`,
 		env: {
+			CORS_ENABLED: 'true',
+			CORS_ORIGIN: 'https://allowed.example',
 			TUS_ENABLED: 'true',
 			STORAGE_LOCATIONS: 'local,secondary',
 			STORAGE_SECONDARY_DRIVER: 'local',
@@ -148,6 +151,74 @@ afterEach(async () => {
 	while (uploadedIds.length > 0) {
 		await api.request(deleteFile(uploadedIds.pop()!)).catch(() => {});
 	}
+});
+
+describe('FILE/API security checks', () => {
+	test('FILE-01: uploads a valid file and preserves its content', async () => {
+		const filename = `file-01-${randomUUID()}.txt`;
+		const content = Buffer.from('FILE-01 upload verification');
+		const form = new FormData();
+		form.set('storage', 'local');
+		form.set('file', new Blob([content], { type: 'text/plain' }), filename);
+
+		const uploaded = await api.request<{ id: string }>(uploadFiles(form));
+		uploadedIds.push(uploaded.id);
+
+		const metadata = await api.request<{ filename_download: string; storage: string; type: string }>(
+			readFile(uploaded.id),
+		);
+		const downloaded = await api.request(readAssetArrayBuffer(uploaded.id));
+
+		expect(metadata).toMatchObject({ filename_download: filename, storage: 'local', type: 'text/plain' });
+		expect(Buffer.from(downloaded)).toEqual(content);
+	});
+
+	test('FILE-02: rejects a file upload without a token and creates no file record', async () => {
+		const filename = `file-02-${randomUUID()}.txt`;
+		const form = new FormData();
+		form.set('storage', 'local');
+		form.set('file', new Blob([Buffer.from('unauthenticated upload')], { type: 'text/plain' }), filename);
+
+		const response = await fetch(`${apiUrl}/files`, { method: 'POST', body: form });
+
+		expect(response.status).toBe(401);
+		expect(await findFileByDownloadName(filename)).toBeUndefined();
+	});
+
+	test('API-01: applies CORS policy and does not expose internals in error responses', async () => {
+		const allowedOrigin = 'https://allowed.example';
+		const deniedOrigin = 'https://denied.example';
+		const preflightHeaders = {
+			'Access-Control-Request-Method': 'GET',
+			'Access-Control-Request-Headers': 'authorization,content-type',
+		};
+
+		const allowedResponse = await fetch(`${apiUrl}/server/ping`, {
+			method: 'OPTIONS',
+			headers: { Origin: allowedOrigin, ...preflightHeaders },
+		});
+		expect(allowedResponse.status).toBe(204);
+		expect(allowedResponse.headers.get('access-control-allow-origin')).toBe(allowedOrigin);
+		expect(allowedResponse.headers.get('access-control-allow-methods')).toContain('GET');
+		expect(allowedResponse.headers.get('access-control-allow-headers')?.toLowerCase()).toContain('authorization');
+		expect(allowedResponse.headers.get('access-control-allow-headers')?.toLowerCase()).toContain('content-type');
+
+		const deniedResponse = await fetch(`${apiUrl}/server/ping`, {
+			method: 'OPTIONS',
+			headers: { Origin: deniedOrigin, ...preflightHeaders },
+		});
+		expect(deniedResponse.headers.get('access-control-allow-origin')).toBeNull();
+
+		const errorResponse = await fetch(`${apiUrl}/files`, {
+			method: 'POST',
+			headers: { Origin: allowedOrigin },
+		});
+		const errorBody = await errorResponse.text();
+
+		expect(errorResponse.status).toBe(401);
+		expect(errorResponse.headers.get('access-control-allow-origin')).toBe(allowedOrigin);
+		expect(errorBody).not.toMatch(/stack|node_modules|[A-Z]:\\/i);
+	});
 });
 
 describe('/files/tus', () => {
