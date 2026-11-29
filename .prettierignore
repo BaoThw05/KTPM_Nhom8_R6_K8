@@ -8,3 +8,4 @@ pnpm-lock.yaml
 !/app/src/lang/translations/en-US.yaml
 /api/uploads/
 /api/extensions/
+/artifacts/zap-member-2.html
