@@ -11,12 +11,12 @@
 ```powershell
 $nodeHome = 'C:\path\to\portable-node-v22'
 $env:PATH = "$nodeHome;$env:PATH"
-pnpm --filter e2e exec vitest run --project sqlite-sb tests/endpoints/files/files.sb.test.ts
+pnpm --filter e2e exec vitest run --project sqlite tests/endpoints/files/files.security.test.ts
 ```
 
-Test nằm tại [files.sb.test.ts](../../tests/e2e/tests/endpoints/files/files.sb.test.ts). Repo yêu cầu Node 22 và pnpm
-`>=10 <11`; `packageManager` đang pin pnpm 10.27.0. Lệnh trên phải chạy từ thư mục gốc repo, với Docker Engine đang hoạt
-động.
+Test nằm tại [files.security.test.ts](../../tests/e2e/tests/endpoints/files/files.security.test.ts). Repo yêu cầu Node
+22 và pnpm `>=10 <11`; `packageManager` đang pin pnpm 10.27.0. Lệnh trên phải chạy từ thư mục gốc repo, với Docker
+Engine đang hoạt động.
 
 ## Postman
 
