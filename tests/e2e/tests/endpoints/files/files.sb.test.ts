@@ -163,10 +163,12 @@ describe('FILE/API security checks', () => {
 
 		const uploaded = await api.request<{ id: string }>(uploadFiles(form));
 		uploadedIds.push(uploaded.id);
+		expect(uploaded.id).toMatch(/^[0-9a-f-]+$/i);
 
 		const metadata = await api.request<{ filename_download: string; storage: string; type: string }>(
 			readFile(uploaded.id),
 		);
+
 		const downloaded = await api.request(readAssetArrayBuffer(uploaded.id));
 
 		expect(metadata).toMatchObject({ filename_download: filename, storage: 'local', type: 'text/plain' });
@@ -180,14 +182,17 @@ describe('FILE/API security checks', () => {
 		form.set('file', new Blob([Buffer.from('unauthenticated upload')], { type: 'text/plain' }), filename);
 
 		const response = await fetch(`${apiUrl}/files`, { method: 'POST', body: form });
+		const responseBody = await response.text();
 
 		expect(response.status).toBe(401);
+		expect(responseBody).not.toMatch(/stack|node_modules|[A-Z]:\\/i);
 		expect(await findFileByDownloadName(filename)).toBeUndefined();
 	});
 
 	test('API-01: applies CORS policy and does not expose internals in error responses', async () => {
 		const allowedOrigin = 'https://allowed.example';
 		const deniedOrigin = 'https://denied.example';
+
 		const preflightHeaders = {
 			'Access-Control-Request-Method': 'GET',
 			'Access-Control-Request-Headers': 'authorization,content-type',
@@ -197,6 +202,7 @@ describe('FILE/API security checks', () => {
 			method: 'OPTIONS',
 			headers: { Origin: allowedOrigin, ...preflightHeaders },
 		});
+
 		expect(allowedResponse.status).toBe(204);
 		expect(allowedResponse.headers.get('access-control-allow-origin')).toBe(allowedOrigin);
 		expect(allowedResponse.headers.get('access-control-allow-methods')).toContain('GET');
@@ -207,12 +213,14 @@ describe('FILE/API security checks', () => {
 			method: 'OPTIONS',
 			headers: { Origin: deniedOrigin, ...preflightHeaders },
 		});
+
 		expect(deniedResponse.headers.get('access-control-allow-origin')).toBeNull();
 
 		const errorResponse = await fetch(`${apiUrl}/files`, {
 			method: 'POST',
 			headers: { Origin: allowedOrigin },
 		});
+
 		const errorBody = await errorResponse.text();
 
 		expect(errorResponse.status).toBe(401);
