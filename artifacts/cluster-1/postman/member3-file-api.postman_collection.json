@@ -1,0 +1,74 @@
+{
+	"info": {
+		"name": "Member 3 - FILE/API",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{ "key": "baseUrl", "value": "http://localhost:8055" },
+		{ "key": "testToken", "value": "<SET_TEST_TOKEN_IN_ENV_ONLY>" }
+	],
+	"item": [
+		{
+			"name": "FILE-01 - Upload valid file",
+			"request": {
+				"method": "POST",
+				"header": [{ "key": "Authorization", "value": "Bearer {{testToken}}" }],
+				"body": {
+					"mode": "formdata",
+					"formdata": [
+						{ "key": "storage", "value": "local", "type": "text" },
+						{ "key": "file", "type": "file", "src": [] }
+					]
+				},
+				"url": "{{baseUrl}}/files"
+			}
+		},
+		{
+			"name": "FILE-02 - Upload without token",
+			"request": {
+				"method": "POST",
+				"body": {
+					"mode": "formdata",
+					"formdata": [
+						{ "key": "storage", "value": "local", "type": "text" },
+						{ "key": "file", "type": "file", "src": [] }
+					]
+				},
+				"url": "{{baseUrl}}/files"
+			}
+		},
+		{
+			"name": "API-01 - CORS allowed origin",
+			"request": {
+				"method": "OPTIONS",
+				"header": [
+					{ "key": "Origin", "value": "https://allowed.example" },
+					{ "key": "Access-Control-Request-Method", "value": "GET" },
+					{ "key": "Access-Control-Request-Headers", "value": "authorization,content-type" }
+				],
+				"url": "{{baseUrl}}/server/ping"
+			}
+		},
+		{
+			"name": "API-01 - CORS denied origin",
+			"request": {
+				"method": "OPTIONS",
+				"header": [
+					{ "key": "Origin", "value": "https://denied.example" },
+					{ "key": "Access-Control-Request-Method", "value": "GET" },
+					{ "key": "Access-Control-Request-Headers", "value": "authorization,content-type" }
+				],
+				"url": "{{baseUrl}}/server/ping"
+			}
+		},
+		{
+			"name": "API-01 - Error response no internals",
+			"request": {
+				"method": "POST",
+				"header": [{ "key": "Origin", "value": "https://allowed.example" }],
+				"body": { "mode": "raw", "raw": "" },
+				"url": "{{baseUrl}}/files"
+			}
+		}
+	]
+}

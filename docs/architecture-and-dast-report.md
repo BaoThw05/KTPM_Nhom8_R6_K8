@@ -290,82 +290,76 @@ lỗ hổng. Ghi lại tag/digest image ZAP thực tế vì tag `stable` có th�
 
 ## E. Cụm 1 — Quản lý tệp và Cổng API
 
-> **Trạng thái:** đặc tả và ba test tự động đã được bổ sung; collection Postman đã chuẩn bị nhưng chưa được chạy.
-> Chưa có log/ảnh chụp kết quả thủ công. Bảng phân công gọi FILE/API là Cụm 3 (Member 3), trong khi một yêu cầu
-> tiếp theo gọi nhóm này là Cụm 1; các bảng bên dưới ghi rõ sự khác biệt thay vì gộp nhầm các cụm.
+> **Trạng thái:** đặc tả và ba test tự động đã được bổ sung; chưa có kết quả chạy test, kiểm tra Postman hoặc log/ảnh
+> minh chứng. Yêu cầu ban đầu gọi nhóm nội dung này là “Cụm 3”; tài liệu giữ tên **Cụm 3 — FILE/API**.
 
 Các request phải nhắm tới instance local/được nhóm cho phép kiểm thử. Dùng test account và collection/file fixture
 riêng; không đưa token, mật khẩu hoặc dữ liệu cá nhân vào log/ảnh chia sẻ.
 
-| Test case | Input | Precondition | Invariant / kỳ vọng |
-| --------- | ----- | ------------ | ------------------- |
-| **FILE-01 — Upload file hợp lệ** | `POST /files`, `Authorization: Bearer <test-token>`, `Content-Type: multipart/form-data`, trường file `file` chứa fixture hợp lệ theo loại/kích thước được cấu hình. | Directus và storage test đang healthy; token còn hiệu lực có quyền tạo file; fixture không chứa dữ liệu nhạy cảm; giới hạn upload được ghi nhận. | Response thành công trả metadata và ID file hợp lệ; metadata khớp fixture; file được lưu ở storage test và có thể đọc lại theo quyền. Không tạo bản ghi/file trùng ngoài thao tác được gửi. |
-| **FILE-02 — Chặn upload không token** | Cùng request multipart hợp lệ như FILE-01 nhưng bỏ `Authorization` (không gửi token/cookie xác thực). | Dùng instance/storage test cô lập; endpoint yêu cầu xác thực và không cấu hình public upload; ghi nhận trạng thái file trước request hoặc dùng fixture có thể đối chiếu. | Request bị từ chối (`401` trong test sandbox); không trả ID thành công; không tạo metadata hay object trong storage. Không phản hồi token, secret hoặc stack trace. |
+| Test case                               | Input                                                                                                                                                                                                                               | Precondition                                                                                                                                                                    | Invariant / kỳ vọng                                                                                                                                                                                                                                                              |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **FILE-01 — Upload file hợp lệ**        | `POST /files`, `Authorization: Bearer <test-token>`, `Content-Type: multipart/form-data`, trường file `file` chứa fixture hợp lệ theo loại/kích thước được cấu hình.                                                                | Directus và storage test đang healthy; token còn hiệu lực có quyền tạo file; fixture không chứa dữ liệu nhạy cảm; giới hạn upload được ghi nhận.                                | Response thành công trả metadata và ID file hợp lệ; metadata khớp fixture; file được lưu ở storage test và có thể đọc lại theo quyền. Không tạo bản ghi/file trùng ngoài thao tác được gửi.                                                                                      |
+| **FILE-02 — Chặn upload không token**   | Cùng request multipart hợp lệ như FILE-01 nhưng bỏ `Authorization` (không gửi token/cookie xác thực).                                                                                                                               | Dùng instance/storage test cô lập; endpoint yêu cầu xác thực và không cấu hình public upload; ghi nhận trạng thái file trước request hoặc dùng fixture có thể đối chiếu.        | Request bị từ chối (`401` trong test sandbox); không trả ID thành công; không tạo metadata hay object trong storage. Không phản hồi token, secret hoặc stack trace.                                                                                                              |
 | **API-01 — Kiểm tra CORS và rò rỉ lỗi** | Gửi `OPTIONS` preflight tới endpoint API với `Origin` được phép, `Access-Control-Request-Method`/`Headers` phù hợp; lặp lại với Origin không được phép. Gửi thêm request lỗi đầu vào vô hại tới route kiểm thử để xem response lỗi. | Đã xác định `CORS_ORIGIN`/allowlist kỳ vọng và route hợp lệ trên instance; dùng Origin kiểm thử, không thay đổi cấu hình production; bật ghi nhận response headers/status/body. | Origin được phép chỉ nhận `Access-Control-Allow-Origin` đúng policy; Origin không được phép không được cấp quyền CORS. Response lỗi không lộ stack trace, đường dẫn nội bộ, secret, token hay thông tin nhạy cảm; lỗi vẫn dùng status/body phù hợp và không làm API mất healthy. |
 
 ### Các hàm test tự động
 
 - [x] FILE-01: kiểm tra metadata và nội dung upload đọc lại được trong storage test.
 - [x] FILE-02: kiểm tra request thiếu token bị từ chối và không tạo metadata.
-- [x] API-01: kiểm tra preflight với Origin cho phép/không cho phép và response lỗi không chứa dấu hiệu stack/path nội bộ.
+- [x] API-01: kiểm tra preflight với Origin cho phép/không cho phép và response lỗi không chứa dấu hiệu stack/path nội
+      bộ.
 - [ ] Ghi rõ tên file, lệnh chạy, môi trường và kết quả thật; không đánh dấu PASS chỉ vì test đã được khai báo.
 
-Ba test nằm trong `tests/e2e/tests/endpoints/files/files.sb.test.ts`, chạy trong sandbox riêng; FILE-01 dọn file đã upload
-trong hook cleanup của suite. Từ repository root, chạy bằng
-`pnpm --filter e2e exec vitest run --project sqlite-sb tests/endpoints/files/files.sb.test.ts` với Node 22 trên PATH.
+Ba test nằm trong `tests/e2e/tests/endpoints/files/files.sb.test.ts`, chạy trong sandbox riêng; FILE-01 dọn file đã
+upload trong hook cleanup của suite. Từ thư mục gốc repo, chạy bằng
+`pnpm --filter e2e exec vitest run --project sqlite-sb tests/endpoints/files/files.sb.test.ts`.
 
-**Validation:** Node 22.23.5 đã được tải và xác minh trong session; `pnpm install --frozen-lockfile`, build sandbox
-dependencies và build E2E thành công. Lần chạy đúng lệnh với Node 22.23.5/Vitest 4.1.11 tìm thấy 19 test nhưng sandbox
-không khởi động do Docker Engine không chạy; toàn bộ 19 test bị skip trước khi assertion nào thực thi. Kết quả/trace
-được lưu tại `artifacts/cluster-1/automated-e2e.log`. Sau lần chạy này, Windows **Virtual Machine Platform** đã được bật
-qua DISM với mã thoát `3010` (cần restart); restart đã được lên lịch và chưa có lần chạy E2E sau restart.
-Postman 12.38.6 đã được cài từ nguồn Winget chính thức, nhưng chưa gửi request; instance local chưa phản hồi trong lần
-kiểm tra. Vì vậy chưa có log/ảnh Postman. Collection ở `tests/postman/member-3-file-api.postman_collection.json` là
-mẫu, không phải bằng chứng chạy.
+**Validation:** Đã tải Node.js v22.23.5 portable vào thư mục phiên làm việc, dùng pnpm v10.27.0 theo cấu hình repo, khôi
+phục dependency bằng `pnpm install --frozen-lockfile` và build sandbox, SDK cùng các workspace dependency cần thiết.
+Vitest tìm thấy 19 test trong file, nhưng toàn bộ bị skip vì sandbox setup thất bại: Docker Desktop báo không thể khởi
+động; WSL chưa được cài đặt. Không có test case FILE/API nào được thực thi hoặc đánh dấu PASS/FAIL. Chưa gửi Postman
+request vì không có instance test đang chạy.
 
 ### Kiểm tra thủ công bằng Postman
 
-- [ ] Import `tests/postman/member-3-file-api.postman_collection.json`; đặt `baseUrl`, token thử nghiệm, hai Origin
-  theo allowlist thực tế, và `fixtureName`. Không lưu token thật khi export collection.
 - [ ] Tạo request `POST {{baseUrl}}/files`, chọn `form-data`, thêm key `file` kiểu **File**, đính kèm fixture an toàn.
 - [ ] Gửi một lần với token test có quyền (FILE-01), rồi gửi lại không có Authorization (FILE-02); đối chiếu status,
-  response body và chạy request kiểm tra không có bản ghi file bằng token audit/admin riêng.
+      response body và việc file có/không tồn tại.
 - [ ] Gửi `OPTIONS` tới route API với Origin nằm trong allowlist và một Origin ngoài allowlist; kiểm tra
-  `Access-Control-Allow-Origin`, method và headers được cho phép.
+      `Access-Control-Allow-Origin`, method và headers được cho phép.
 - [ ] Gửi request lỗi đầu vào vô hại; kiểm tra status/body không lộ stack trace hoặc dữ liệu nhạy cảm.
-- [ ] Lưu Postman collection/environment đã loại bỏ credential, request/response log đã che token/PII, và ảnh chụp
-  minh chứng vào `artifacts/cluster-1/`. Chỉ ghi nhận kết quả sau khi request thực sự chạy; không lưu secret trong
-  collection hoặc ảnh.
+- [ ] Lưu Postman collection/environment đã loại bỏ credential, request/response log đã che token/PII, và ảnh chụp minh
+      chứng vào `artifacts/cluster-1/`. Chỉ ghi nhận kết quả sau khi request thực sự chạy; không lưu secret trong
+      collection hoặc ảnh.
 
-**Bằng chứng hiện có:** log chạy tự động bị chặn bởi Docker được lưu tại `artifacts/cluster-1/automated-e2e.log`.
-Chưa có log/ảnh Postman; collection và checklist không được tính là kết quả kiểm thử.
+**Bằng chứng hiện có:** [Postman collection](../artifacts/cluster-1/postman/member3-file-api.postman_collection.json) và
+[log thực thi BLOCKED](../artifacts/cluster-1/execution/member3-cli-blocked.log) đã được tạo. Collection cần import và
+điền environment không chứa credential trước khi chạy; ảnh Postman chưa thể tạo khi instance test không chạy.
 
 ## F. Hướng dẫn tổng hợp findings cấu hình
 
 Tài liệu hiện ghi nhận ZAP Baseline **chưa chạy** và chưa có nội dung chi tiết cho Finding #01/#02. Vì vậy chưa thể kết
 luận nguyên nhân gốc rễ cụ thể mà không suy đoán. Khi có report ZAP và cấu hình liên quan, điền từng finding theo mẫu:
 
-| Finding | Cảnh báo / bằng chứng cụ thể | Cấu hình gây ra | Root cause đã xác minh | Ảnh hưởng | Khuyến nghị / trạng thái |
-| ------- | ---------------------------- | --------------- | ---------------------- | -------- | ------------------------ |
-| #01 | Chưa có report hoặc alert ID để đối chiếu | Chưa xác minh | Chưa kết luận — cần alert đầy đủ, request/response và cấu hình tại thời điểm scan | Chưa đánh giá | Bổ sung bằng chứng; xác minh trên instance local rồi mới triage |
-| #02 | Chưa có report hoặc alert ID để đối chiếu | Chưa xác minh | Chưa kết luận — cần alert đầy đủ, request/response và cấu hình tại thời điểm scan | Chưa đánh giá | Bổ sung bằng chứng; xác minh trên instance local rồi mới triage |
+| Finding | Cảnh báo / bằng chứng cụ thể              | Cấu hình gây ra | Root cause đã xác minh                                                            | Ảnh hưởng     | Khuyến nghị / trạng thái                                        |
+| ------- | ----------------------------------------- | --------------- | --------------------------------------------------------------------------------- | ------------- | --------------------------------------------------------------- |
+| #01     | Chưa có report hoặc alert ID để đối chiếu | Chưa xác minh   | Chưa kết luận — cần alert đầy đủ, request/response và cấu hình tại thời điểm scan | Chưa đánh giá | Bổ sung bằng chứng; xác minh trên instance local rồi mới triage |
+| #02     | Chưa có report hoặc alert ID để đối chiếu | Chưa xác minh   | Chưa kết luận — cần alert đầy đủ, request/response và cấu hình tại thời điểm scan | Chưa đánh giá | Bổ sung bằng chứng; xác minh trên instance local rồi mới triage |
 
 Root cause chỉ được ghi là đã xác minh khi nêu được cấu hình/giá trị thực tế, đường đi tạo ra cảnh báo, và bằng chứng
-phân biệt lỗi cấu hình với false positive. Không đưa giá trị secret vào báo cáo; có thể nêu tên biến/cấu hình và đã
-che giá trị. Sau khi sửa, chạy lại probe/scan phù hợp và liên kết kết quả xác minh.
+phân biệt lỗi cấu hình với false positive. Không đưa giá trị secret vào báo cáo; có thể nêu tên biến/cấu hình và đã che
+giá trị. Sau khi sửa, chạy lại probe/scan phù hợp và liên kết kết quả xác minh.
 
 ## G. Metrics / Coverage — tổng hợp ba cụm
 
 Điền số liệu từ kết quả thực thi và bằng chứng của từng cụm. `Chưa có dữ liệu` không tương đương với 0% hoặc PASS.
 
-| Cụm | Test case được giao/đặc tả | Test đã chạy | PASS | FAIL | BLOCKED / chưa chạy | Coverage (đã chạy / được giao) | Bằng chứng |
-| ---- | --------------------------- | ------------ | ---- | ---- | ------------------- | ----------------------------- | --------- |
-| Cụm 1 — AUTH (Member 1) | 3 được giao; chưa có kết quả trong tài liệu này | Chưa có dữ liệu | Chưa có dữ liệu | Chưa có dữ liệu | Chưa có dữ liệu | Chưa tính được | Chưa cung cấp |
-| Cụm 2 — QUERY/permission (Member 2) | 3 được giao; chưa có kết quả trong tài liệu này | Chưa có dữ liệu | Chưa có dữ liệu | Chưa có dữ liệu | Chưa có dữ liệu | Chưa tính được | Chưa cung cấp |
-| Cụm 3 — FILE/API (Member 3; yêu cầu khác gọi là Cụm 1) | 3 đặc tả và có test tự động | 0 assertion chạy; suite bị chặn lúc setup | 0 được xác nhận | 0 được xác nhận | 3 — Docker Engine chưa chạy | 0/3 = 0% đã xác nhận chạy | Collection có sẵn; log setup lỗi đã lưu; chưa có ảnh Postman |
-| **Tổng** | **9 test case được giao; chưa xác nhận đủ đặc tả** | **Chưa đủ dữ liệu** | **Chưa đủ dữ liệu** | **Chưa đủ dữ liệu** | **Ít nhất 3 blocked; Cụm 1/2 chưa có dữ liệu** | **Chưa tính được tổng** | **Cần kết quả và bằng chứng Cụm 1/2, cùng log/ảnh thủ công FILE/API** |
+| Cụm              | Test case đã đặc tả          | Test đã chạy        | PASS                | FAIL                | BLOCKED / chưa chạy | Coverage (đã chạy / đã đặc tả) | Bằng chứng                           |
+| ---------------- | ---------------------------- | ------------------- | ------------------- | ------------------- | ------------------- | ------------------------------ | ------------------------------------ |
+| Cụm 3 — FILE/API | 3 (FILE-01, FILE-02, API-01) | 0 được xác nhận     | 0 được xác nhận     | 0 được xác nhận     | 3 BLOCKED           | 0/3 đã xác nhận                | Log Docker; chưa có Postman log/ảnh  |
+| Cụm 2            | Chưa có dữ liệu              | Chưa có dữ liệu     | —                   | —                   | Chưa có dữ liệu     | Chưa tính được                 | Chưa cung cấp                        |
+| **Tổng**         | **Chưa đủ dữ liệu**          | **Chưa đủ dữ liệu** | **Chưa đủ dữ liệu** | **Chưa đủ dữ liệu** | **Chưa đủ dữ liệu** | **Chưa tính được**             | **Cần bổ sung bằng chứng cả ba cụm** |
 
-Coverage theo test case = số test case đã chạy có kết quả lưu được / tổng số test case được giao/đặc tả. Báo cáo riêng
-tỷ lệ PASS trên số đã chạy để không làm các test chưa chạy biến mất khỏi mẫu số. Cụm FILE/API hiện có 0/3 test được xác
-nhận chạy; con số này không phải kết quả PASS. Cập nhật tổng sau khi có kết quả Cụm 1/2 và chạy Postman; liên kết log/ảnh
-đã loại credential, PII.
+Coverage theo test case = số test case đã chạy có kết quả lưu được / tổng số test case đã đặc tả. Báo cáo riêng tỷ lệ
+PASS trên số đã chạy để không làm các test chưa chạy biến mất khỏi mẫu số. Cập nhật bảng sau khi nhập kết quả của Cụm 1,
+Cụm 2, test tự động FILE/API và kiểm tra Postman; liên kết log/ảnh đã loại credential, PII.
