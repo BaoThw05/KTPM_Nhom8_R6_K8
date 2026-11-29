@@ -1,179 +1,173 @@
 {
-  "info": {
-    "_postman_id": "c1db8af6-3d9b-4ce0-89d8-f1871b3da701",
-    "name": "Directus DAST - Authentication (Local)",
-    "description": "Manual AUTH-01, AUTH-02, and AUTHZ-01 checks. Use only with a local test instance.",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-  },
-  "variable": [
-    { "key": "baseUrl", "value": "http://127.0.0.1:8055" },
-    { "key": "adminEmail", "value": "admin@example.test" },
-    { "key": "adminPassword", "value": "" },
-    { "key": "testerEmail", "value": "tester@example.test" },
-    { "key": "testerPassword", "value": "" },
-    { "key": "adminToken", "value": "" },
-    { "key": "testerToken", "value": "" },
-    { "key": "expiredToken", "value": "" }
-  ],
-  "item": [
-    {
-      "name": "AUTH-01 - Admin login succeeds",
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\"email\":\"{{adminEmail}}\",\"password\":\"{{adminPassword}}\",\"mode\":\"json\"}",
-          "options": { "raw": { "language": "json" } }
-        },
-        "url": "{{baseUrl}}/auth/login"
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-              "pm.test('Access token is present', () => {",
-              "  const body = pm.response.json();",
-              "  pm.expect(body.data.access_token).to.be.a('string').and.not.empty;",
-              "});"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "AUTH-02 - Wrong password is rejected",
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\"email\":\"{{testerEmail}}\",\"password\":\"invalid-dast-password\",\"mode\":\"json\"}",
-          "options": { "raw": { "language": "json" } }
-        },
-        "url": "{{baseUrl}}/auth/login"
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
-              "pm.test('No access token is returned', () => {",
-              "  const body = pm.response.json();",
-              "  pm.expect(body.data && body.data.access_token).to.be.undefined;",
-              "});",
-              "pm.test('Response does not disclose server internals', () => {",
-              "  pm.expect(pm.response.text()).not.to.match(/SQLSTATE|KnexTimeoutError|node_modules\\\\//i);",
-              "});"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "AUTHZ-01 - /users/me with Admin token",
-      "request": {
-        "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
-        "url": "{{baseUrl}}/users/me"
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-              "pm.test('Profile belongs to Admin', () => {",
-              "  pm.expect(pm.response.json().data.email).to.eql(pm.variables.get('adminEmail'));",
-              "});"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "AUTHZ-01 - /users/me with Tester token",
-      "request": {
-        "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{testerToken}}" }],
-        "url": "{{baseUrl}}/users/me"
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-              "pm.test('Profile belongs to Tester', () => {",
-              "  pm.expect(pm.response.json().data.email).to.eql(pm.variables.get('testerEmail'));",
-              "});"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "AUTHZ-01 - Missing token is denied",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/users/me"
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('HTTP 401 or 403', () => pm.expect([401, 403]).to.include(pm.response.code));"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "AUTHZ-01 - Forged token is denied",
-      "request": {
-        "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer invalid.invalid.signature" }],
-        "url": "{{baseUrl}}/users/me"
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('HTTP 401 or 403', () => pm.expect([401, 403]).to.include(pm.response.code));"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "AUTHZ-01 - Expired token is denied (set expiredToken locally)",
-      "request": {
-        "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{expiredToken}}" }],
-        "url": "{{baseUrl}}/users/me"
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('HTTP 401 or 403', () => pm.expect([401, 403]).to.include(pm.response.code));"
-            ]
-          }
-        }
-      ]
-    }
-  ]
+	"info": {
+		"_postman_id": "c1db8af6-3d9b-4ce0-89d8-f1871b3da701",
+		"name": "Directus DAST - Authentication (Local)",
+		"description": "Manual AUTH-01, AUTH-02, and AUTHZ-01 checks. Use only with a local test instance.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{ "key": "baseUrl", "value": "http://127.0.0.1:8055" },
+		{ "key": "adminEmail", "value": "admin@example.test" },
+		{ "key": "adminPassword", "value": "" },
+		{ "key": "testerEmail", "value": "tester@example.test" },
+		{ "key": "testerPassword", "value": "" },
+		{ "key": "adminToken", "value": "" },
+		{ "key": "testerToken", "value": "" },
+		{ "key": "expiredToken", "value": "" }
+	],
+	"item": [
+		{
+			"name": "AUTH-01 - Admin login succeeds",
+			"request": {
+				"method": "POST",
+				"header": [{ "key": "Content-Type", "value": "application/json" }],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"email\":\"{{adminEmail}}\",\"password\":\"{{adminPassword}}\",\"mode\":\"json\"}",
+					"options": { "raw": { "language": "json" } }
+				},
+				"url": "{{baseUrl}}/auth/login"
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+							"pm.test('Access token is present', () => {",
+							"  const body = pm.response.json();",
+							"  pm.expect(body.data.access_token).to.be.a('string').and.not.empty;",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "AUTH-02 - Wrong password is rejected",
+			"request": {
+				"method": "POST",
+				"header": [{ "key": "Content-Type", "value": "application/json" }],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"email\":\"{{testerEmail}}\",\"password\":\"invalid-dast-password\",\"mode\":\"json\"}",
+					"options": { "raw": { "language": "json" } }
+				},
+				"url": "{{baseUrl}}/auth/login"
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+							"pm.test('No access token is returned', () => {",
+							"  const body = pm.response.json();",
+							"  pm.expect(body.data && body.data.access_token).to.be.undefined;",
+							"});",
+							"pm.test('Response does not disclose server internals', () => {",
+							"  pm.expect(pm.response.text()).not.to.match(/SQLSTATE|KnexTimeoutError|node_modules\\\\//i);",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "AUTHZ-01 - /users/me with Admin token",
+			"request": {
+				"method": "GET",
+				"header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+				"url": "{{baseUrl}}/users/me"
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+							"pm.test('Profile belongs to Admin', () => {",
+							"  pm.expect(pm.response.json().data.email).to.eql(pm.variables.get('adminEmail'));",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "AUTHZ-01 - /users/me with Tester token",
+			"request": {
+				"method": "GET",
+				"header": [{ "key": "Authorization", "value": "Bearer {{testerToken}}" }],
+				"url": "{{baseUrl}}/users/me"
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+							"pm.test('Profile belongs to Tester', () => {",
+							"  pm.expect(pm.response.json().data.email).to.eql(pm.variables.get('testerEmail'));",
+							"});"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "AUTHZ-01 - Missing token is denied",
+			"request": {
+				"method": "GET",
+				"url": "{{baseUrl}}/users/me"
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": ["pm.test('HTTP 401 or 403', () => pm.expect([401, 403]).to.include(pm.response.code));"]
+					}
+				}
+			]
+		},
+		{
+			"name": "AUTHZ-01 - Forged token is denied",
+			"request": {
+				"method": "GET",
+				"header": [{ "key": "Authorization", "value": "Bearer invalid.invalid.signature" }],
+				"url": "{{baseUrl}}/users/me"
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": ["pm.test('HTTP 401 or 403', () => pm.expect([401, 403]).to.include(pm.response.code));"]
+					}
+				}
+			]
+		},
+		{
+			"name": "AUTHZ-01 - Expired token is denied (set expiredToken locally)",
+			"request": {
+				"method": "GET",
+				"header": [{ "key": "Authorization", "value": "Bearer {{expiredToken}}" }],
+				"url": "{{baseUrl}}/users/me"
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": ["pm.test('HTTP 401 or 403', () => pm.expect([401, 403]).to.include(pm.response.code));"]
+					}
+				}
+			]
+		}
+	]
 }

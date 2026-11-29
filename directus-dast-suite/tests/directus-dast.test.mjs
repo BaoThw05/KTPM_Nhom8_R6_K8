@@ -19,7 +19,10 @@ function parseEnvFile(content) {
 		if (separator < 1) continue;
 
 		const key = trimmed.slice(0, separator).trim();
-		const value = trimmed.slice(separator + 1).trim().replace(/^["']|["']$/g, '');
+		const value = trimmed
+			.slice(separator + 1)
+			.trim()
+			.replace(/^["']|["']$/g, '');
 
 		values[key] = value;
 	}
@@ -38,10 +41,7 @@ function assertLocalTarget(urlString) {
 
 	assert.ok(['http:', 'https:'].includes(parsed.protocol), 'DAST_BASE_URL must use HTTP or HTTPS');
 	assert.ok(!parsed.username && !parsed.password, 'DAST_BASE_URL must not contain credentials');
-	assert.ok(
-		allowedHosts.has(hostname),
-		`[SAFETY ABORT] DAST only permits localhost targets; got ${hostname}`,
-	);
+	assert.ok(allowedHosts.has(hostname), `[SAFETY ABORT] DAST only permits localhost targets; got ${hostname}`);
 }
 
 function requireConfig(key) {
@@ -86,7 +86,7 @@ async function requestJson(path, options = {}) {
 
 	const response = await fetch(target, { ...options, redirect: 'manual' });
 	const text = await response.text();
-	let body = null;
+	let body;
 
 	try {
 		body = text ? JSON.parse(text) : null;
@@ -147,6 +147,7 @@ describe('Directus DAST — Authentication and identity', () => {
 
 	it('AUTH-02: rejects a wrong password without returning a token or internal error details', async () => {
 		const wrongPassword = `invalid-${randomUUID()}`;
+
 		const result = await login(requireConfig('DAST_TEST_EMAIL'), wrongPassword);
 
 		assert.equal(result.response.status, 401);
