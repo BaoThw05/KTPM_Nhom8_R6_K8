@@ -1,0 +1,52 @@
+name: directus-dast
+
+services:
+  db:
+    image: postgres:17.6-alpine
+    restart: 'no'
+    environment:
+      POSTGRES_DB: directus_dast
+      POSTGRES_USER: directus_dast
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.dast}
+    volumes:
+      - database_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U directus_dast -d directus_dast']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  directus:
+    image: directus-dast-local:node22.23.3
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        NODE_VERSION: ${NODE_VERSION:-22.23.3}
+    restart: 'no'
+    env_file:
+      - .env.dast
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8055
+      DB_CLIENT: pg
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: directus_dast
+      DB_USER: directus_dast
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.dast}
+      PUBLIC_URL: http://127.0.0.1:8055
+    ports:
+      - '127.0.0.1:8055:8055'
+    volumes:
+      - uploads_data:/directus/uploads
+      - extensions_data:/directus/extensions
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  database_data:
+  uploads_data:
+  extensions_data:

@@ -9,7 +9,7 @@ services:
     volumes:
       - database_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U directus -d directus"]
+      test: ['CMD-SHELL', 'pg_isready -U directus -d directus']
       interval: 5s
       timeout: 5s
       retries: 10
@@ -27,7 +27,7 @@ services:
       HOST: 0.0.0.0
       PORT: 8055
     ports:
-      - "8055:8055"
+      - '8055:8055'
     volumes:
       - uploads_data:/directus/uploads
       - extensions_data:/directus/extensions
