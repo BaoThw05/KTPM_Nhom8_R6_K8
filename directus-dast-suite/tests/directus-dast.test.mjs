@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const envFilePath = fileURLToPath(new URL('../.env.dast', import.meta.url));
+const envFilePath = fileURLToPath(new URL('../../.env.dast', import.meta.url));
 
 function parseEnvFile(content) {
 	const values = {};
@@ -157,7 +157,7 @@ describe('Directus DAST — Authentication and identity', () => {
 		assertNoSensitiveError(result.text);
 	});
 
-	it('AUTHZ-01: returns the matching profile for valid tokens and denies missing or forged tokens', async () => {
+	it('AUTHZ-01: returns matching profiles and denies missing, forged, or configured expired tokens', async () => {
 		const validUsers = [
 			{ email: requireConfig('ADMIN_EMAIL'), token: adminToken },
 			{ email: requireConfig('DAST_TEST_EMAIL'), token: testerToken },
@@ -173,5 +173,9 @@ describe('Directus DAST — Authentication and identity', () => {
 
 		await assertDenied('/users/me');
 		await assertDenied('/users/me', bearer(`invalid.${randomUUID()}.signature`));
+
+		if (config.DAST_EXPIRED_TOKEN) {
+			await assertDenied('/users/me', bearer(config.DAST_EXPIRED_TOKEN));
+		}
 	});
 });

@@ -4,13 +4,13 @@ Local-only test harness and Postman collection for:
 
 - `AUTH-01` — valid login
 - `AUTH-02` — wrong password
-- `AUTHZ-01` — `/users/me` with Admin, Tester, missing, forged, and expired tokens
+- `AUTHZ-01` — `/users/me` with Admin, Tester, missing, forged, and optionally expired tokens
 
-| Test case | Inputs                                            | Preconditions                                 | Invariants                                                                                                   |
-| --------- | ------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| AUTH-01   | Valid Admin email and password                    | Local Directus is ready; Admin account exists | HTTP 200; access token is present; no internal error details are returned                                    |
-| AUTH-02   | Active Tester email and an incorrect password     | Tester account exists and is active           | HTTP 401; no access token; no stack trace or database details                                                |
-| AUTHZ-01  | Valid Admin/Tester tokens, no token, forged token | Both accounts can log in                      | Valid tokens return the matching profile; missing/forged tokens return 401 or 403; no internal error details |
+| Test case | Inputs                                                                      | Preconditions                                 | Invariants                                                                                                           |
+| --------- | --------------------------------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| AUTH-01   | Valid Admin email and password                                              | Local Directus is ready; Admin account exists | HTTP 200; access token is present; no internal error details are returned                                            |
+| AUTH-02   | Active Tester email and an incorrect password                               | Tester account exists and is active           | HTTP 401; no access token; no stack trace or database details                                                        |
+| AUTHZ-01  | Valid Admin/Tester tokens, no token, forged token, optionally expired token | Both accounts can log in                      | Valid tokens return the matching profile; missing/forged/expired tokens return 401 or 403; no internal error details |
 
 The test runner refuses non-local target hostnames. The Compose stack publishes Directus only on `127.0.0.1:8055`;
 PostgreSQL is reachable only from the Compose network.
@@ -26,38 +26,41 @@ No npm dependencies are required by the test harness.
 
 ## Configure the isolated environment
 
-Run these commands from this directory in PowerShell:
+Run these commands from this directory in PowerShell. The test suite and Compose stack both use the repository-root
+`.env.dast`:
 
 ```powershell
-Copy-Item .env.dast.example .env.dast
+if (-not (Test-Path ..\.env.dast)) {
+    Copy-Item ..\.env.dast.example ..\.env.dast
+}
 ```
 
-Edit `.env.dast` and replace every `CHANGE_ME` value with a unique, local-only test value. Do not copy credentials from
-the repository's root `.env`, use production credentials, or commit `.env.dast`. The root `.dockerignore` excludes this
-file from the Directus image build context.
+Edit the repository-root `.env.dast`. Set `DB_PASSWORD` to a unique local-only value and replace the example account
+credentials. Do not copy credentials from the repository's root `.env`, use production credentials, or commit
+`.env.dast`. The root `.dockerignore` excludes it from the Directus image build context.
 
 Start the stack:
 
 ```powershell
-docker compose --env-file .env.dast -f docker-compose.deploy.yml up --build -d
-docker compose --env-file .env.dast -f docker-compose.deploy.yml ps
+docker compose --env-file ..\.env.dast -f .\docker-compose.deploy.yml up --build -d
+docker compose --env-file ..\.env.dast -f .\docker-compose.deploy.yml ps
 ```
 
 Wait until Directus is ready:
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:8055/server/health
+Invoke-RestMethod http://127.0.0.1:8055/server/ping
 ```
 
-The first startup initializes the empty test database. Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `.env.dast`.
-In the Directus Admin UI, create a QA Tester user using `DAST_TEST_EMAIL` and `DAST_TEST_PASSWORD`. The Tester must be
-an active user with a role/policy that permits login; no collection permissions are required for this member's
-`/users/me` checks.
+Do not start this stack while another service is using host port 8055. The first startup initializes the empty test
+database. Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` from the repository-root `.env.dast`. In the Directus Admin
+UI, create a QA Tester user using `DAST_TEST_EMAIL` and `DAST_TEST_PASSWORD`. The Tester must be an active user with a
+role/policy that permits login; no collection permissions are required for this member's `/users/me` checks.
 
 If startup fails, inspect the Directus logs without sharing secrets:
 
 ```powershell
-docker compose --env-file .env.dast -f docker-compose.deploy.yml logs --tail 100 directus
+docker compose --env-file ..\.env.dast -f .\docker-compose.deploy.yml logs --tail 100 directus
 ```
 
 ## Run automated tests
@@ -70,8 +73,17 @@ npm run build
 npm test
 ```
 
-The tests load `.env.dast`; existing process environment variables take precedence. `DAST_BASE_URL` defaults to
-`http://127.0.0.1:8055`. The local-host guard runs before any HTTP request and redirects are not followed.
+The tests load the repository-root `.env.dast`; existing process environment variables take precedence. `DAST_BASE_URL`
+defaults to `http://127.0.0.1:8055`. The local-host guard runs before any HTTP request and redirects are not followed.
+AUTHZ-01 also checks an expired token when `DAST_EXPIRED_TOKEN` contains a genuinely expired JWT; leave it blank to omit
+that optional assertion.
+
+To exercise the expired-token assertion, configure the local test Directus with `ACCESS_TOKEN_TTL=5s`, restart it, log
+in to obtain a token, wait longer than five seconds, and put that token in `DAST_EXPIRED_TOKEN` in the repository-root
+`.env.dast`. Run the test, then remove the temporary token and restore the normal access-token lifetime.
+
+The authentication tests do not create or upload files, so they have no cleanup hook. File cleanup belongs to the
+file-upload test cases.
 
 To keep console evidence for the report:
 
@@ -80,8 +92,8 @@ New-Item -ItemType Directory -Force reports | Out-Null
 npm test 2>&1 | Tee-Object -FilePath reports\auth-dast.log
 ```
 
-The `reports` directory and `.env.dast` are ignored by Git. Capture Postman/ZAP screenshots manually after a real run;
-this repository does not include fabricated test evidence.
+The `reports` directory and repository-root `.env.dast` are ignored by Git. Capture Postman/ZAP screenshots manually
+after a real run; this repository does not include fabricated test evidence.
 
 ## Run the Postman checks
 
@@ -95,7 +107,7 @@ this repository does not include fabricated test evidence.
    Directus service, obtain a fresh token, wait at least six seconds, and send the expired-token request:
 
    ```powershell
-   docker compose --env-file .env.dast -f docker-compose.deploy.yml up -d --force-recreate directus
+   docker compose --env-file ..\.env.dast -f .\docker-compose.deploy.yml up -d --force-recreate directus
    ```
 
    Remove the temporary setting and recreate Directus again after the check.
@@ -113,12 +125,12 @@ this repository does not include fabricated test evidence.
 Stop containers while preserving the isolated test database:
 
 ```powershell
-docker compose --env-file .env.dast -f docker-compose.deploy.yml stop
+docker compose --env-file ..\.env.dast -f .\docker-compose.deploy.yml stop
 ```
 
 To permanently remove the isolated database and uploaded test files, run the following only when you no longer need this
 test data:
 
 ```powershell
-docker compose --env-file .env.dast -f docker-compose.deploy.yml down --volumes
+docker compose --env-file ..\.env.dast -f .\docker-compose.deploy.yml down --volumes
 ```
