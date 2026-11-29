@@ -1,12 +1,16 @@
 import { randomBytes } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
+import process from 'node:process';
 
 const envPath = '.env.dast';
 let lines = (await readFile(envPath, 'utf8')).split(/\r?\n/);
 
 function get(key) {
 	const line = lines.find((entry) => entry.match(new RegExp(`^\\s*${key}=`)));
-	return line?.split('=', 2)[1]?.trim().replace(/^(['"])(.*)\1$/, '$2');
+	return line
+		?.split('=', 2)[1]
+		?.trim()
+		.replace(/^(['"])(.*)\1$/, '$2');
 }
 
 function set(key, value) {
@@ -47,16 +51,20 @@ async function request(path, { token, method = 'GET', body } = {}) {
 		},
 		...(body ? { body: JSON.stringify(body) } : {}),
 	});
+
 	const text = await response.text();
 	let payload = null;
+
 	try {
 		payload = text ? JSON.parse(text) : null;
 	} catch {
 		// Keep the status as the useful part of non-JSON API errors.
 	}
+
 	if (!response.ok) {
 		throw new Error(`${method} ${path} trả HTTP ${response.status}.`);
 	}
+
 	return payload;
 }
 
@@ -86,23 +94,34 @@ if (fixtures.data.length === 0) {
 const policyName = 'Member 2 QA Read Policy';
 const policyQuery = new URLSearchParams({ 'filter[name][_eq]': policyName, limit: '1' });
 const policies = await request(`/policies?${policyQuery}`, { token: adminToken });
-const policy = policies.data[0] ?? (await request('/policies', {
-	token: adminToken,
-	method: 'POST',
-	body: { name: policyName, icon: 'verified_user', admin_access: false, app_access: false },
-})).data;
+
+const policy =
+	policies.data[0] ??
+	(
+		await request('/policies', {
+			token: adminToken,
+			method: 'POST',
+			body: { name: policyName, icon: 'verified_user', admin_access: false, app_access: false },
+		})
+	).data;
 
 const roleName = 'Member 2 QA Tester';
 const roleQuery = new URLSearchParams({ 'filter[name][_eq]': roleName, limit: '1' });
 const roles = await request(`/roles?${roleQuery}`, { token: adminToken });
-const role = roles.data[0] ?? (await request('/roles', {
-	token: adminToken,
-	method: 'POST',
-	body: { name: roleName, icon: 'verified_user' },
-})).data;
+
+const role =
+	roles.data[0] ??
+	(
+		await request('/roles', {
+			token: adminToken,
+			method: 'POST',
+			body: { name: roleName, icon: 'verified_user' },
+		})
+	).data;
 
 const accessQuery = new URLSearchParams({ 'filter[role][_eq]': role.id, 'filter[policy][_eq]': policy.id, limit: '1' });
 const accesses = await request(`/access?${accessQuery}`, { token: adminToken });
+
 if (accesses.data.length === 0) {
 	await request('/access', { token: adminToken, method: 'POST', body: { role: role.id, policy: policy.id } });
 }
@@ -114,7 +133,9 @@ for (const permittedCollection of ['posts', 'directus_collections']) {
 		'filter[action][_eq]': 'read',
 		limit: '1',
 	});
+
 	const permissions = await request(`/permissions?${permissionQuery}`, { token: adminToken });
+
 	if (permissions.data.length === 0) {
 		await request('/permissions', {
 			token: adminToken,
@@ -126,6 +147,7 @@ for (const permittedCollection of ['posts', 'directus_collections']) {
 
 const userQuery = new URLSearchParams({ 'filter[email][_eq]': testerEmail, limit: '1' });
 const users = await request(`/users?${userQuery}`, { token: adminToken });
+
 if (users.data[0]) {
 	await request(`/users/${users.data[0].id}`, {
 		token: adminToken,
@@ -136,7 +158,14 @@ if (users.data[0]) {
 	await request('/users', {
 		token: adminToken,
 		method: 'POST',
-		body: { email: testerEmail, password: testerPassword, role: role.id, status: 'active', first_name: 'QA', last_name: 'Tester' },
+		body: {
+			email: testerEmail,
+			password: testerPassword,
+			role: role.id,
+			status: 'active',
+			first_name: 'QA',
+			last_name: 'Tester',
+		},
 	});
 }
 
@@ -146,6 +175,6 @@ const actualCollections = visibleCollections.data.map(({ collection: name }) => 
 set('DAST_TESTER_COLLECTIONS', actualCollections.join(','));
 await save();
 
-console.log(`Đã tạo hoặc xác nhận tài khoản QA ${testerEmail}, fixture posts và quyền đọc giới hạn.`);
-console.log(`Danh sách /collections hiện thấy: ${actualCollections.join(',')}`);
-console.log('Thông tin đăng nhập QA được lưu trong .env.dast; không có mật khẩu hoặc token nào được in ra.');
+process.stdout.write(`Đã tạo hoặc xác nhận tài khoản QA ${testerEmail}, fixture posts và quyền đọc giới hạn.\n`);
+process.stdout.write(`Danh sách /collections hiện thấy: ${actualCollections.join(',')}\n`);
+process.stdout.write('Thông tin đăng nhập QA được lưu trong .env.dast; không có mật khẩu hoặc token nào được in ra.\n');

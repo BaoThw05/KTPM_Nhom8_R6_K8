@@ -12,7 +12,12 @@ function loadConfig(filePath = '.env.dast') {
 		const separator = trimmed.indexOf('=');
 		if (separator === -1) continue;
 		const key = trimmed.slice(0, separator).trim();
-		const value = trimmed.slice(separator + 1).trim().replace(/^(['"])(.*)\1$/, '$2');
+
+		const value = trimmed
+			.slice(separator + 1)
+			.trim()
+			.replace(/^(['"])(.*)\1$/, '$2');
+
 		if (!result[key]) result[key] = value;
 	}
 
@@ -22,6 +27,7 @@ function loadConfig(filePath = '.env.dast') {
 const config = loadConfig();
 const baseUrl = (config.DAST_BASE_URL ?? 'http://localhost:8055').replace(/\/$/, '');
 const postTitle = config.DAST_POST_TITLE ?? 'DAST sample post';
+
 const expectedCollections = (config.DAST_TESTER_COLLECTIONS ?? '')
 	.split(',')
 	.map((collection) => collection.trim())
@@ -41,11 +47,13 @@ async function request(path, options = {}) {
 	const response = await fetch(`${baseUrl}${path}`, options);
 	const text = await response.text();
 	let body = null;
+
 	try {
 		body = text ? JSON.parse(text) : null;
 	} catch {
 		// Preserve non-JSON error bodies for disclosure checks.
 	}
+
 	return { response, body, text };
 }
 
@@ -55,11 +63,18 @@ async function login(email, password) {
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify({ email, password, mode: 'json' }),
 	});
+
 	return { ...result, token: result.body?.data?.access_token };
 }
 
 function assertNoSensitiveError(text) {
-	for (const pattern of [/SQLSTATE/i, /syntax error at or near/i, /KnexTimeoutError/i, /node_modules\//i, /stack trace/i]) {
+	for (const pattern of [
+		/SQLSTATE/i,
+		/syntax error at or near/i,
+		/KnexTimeoutError/i,
+		/node_modules\//i,
+		/stack trace/i,
+	]) {
 		assert.ok(!pattern.test(text), `Response có dấu hiệu lộ lỗi nội bộ: ${pattern}`);
 	}
 }
@@ -89,6 +104,7 @@ describe('Kiểm thử Thành viên 2: phân quyền và truy vấn động', ()
 		assert.equal(adminResult.response.status, 200);
 		assert.ok(Array.isArray(adminResult.body?.data));
 		const minimumAdminCollections = Number(config.DAST_ADMIN_MIN_COLLECTIONS ?? 33);
+
 		assert.ok(
 			adminResult.body.data.length >= minimumAdminCollections,
 			`Admin cần thấy ít nhất ${minimumAdminCollections} collections; thực tế ${adminResult.body.data.length}.`,
@@ -100,6 +116,7 @@ describe('Kiểm thử Thành viên 2: phân quyền và truy vấn động', ()
 		assert.deepEqual(actualCollections, expectedCollections);
 
 		const anonymousResult = await request('/collections');
+
 		assert.ok(
 			[401, 403].includes(anonymousResult.response.status),
 			`Request ẩn danh phải bị từ chối; nhận HTTP ${anonymousResult.response.status}.`,
@@ -111,7 +128,11 @@ describe('Kiểm thử Thành viên 2: phân quyền và truy vấn động', ()
 		const { response, body } = await request(`/items/posts?${params}`, { headers: bearer(testerToken) });
 		assert.equal(response.status, 200);
 		assert.ok(Array.isArray(body?.data) && body.data.length > 0, 'Không tìm thấy bài viết fixture.');
-		assert.ok(body.data.every((item) => item.title === postTitle), 'Có item không khớp bộ lọc title.');
+
+		assert.ok(
+			body.data.every((item) => item.title === postTitle),
+			'Có item không khớp bộ lọc title.',
+		);
 	});
 
 	it('QUERY-02: payload SQLi không mở rộng bộ lọc và không làm lộ lỗi nội bộ', async () => {
@@ -120,9 +141,14 @@ describe('Kiểm thử Thành viên 2: phân quyền và truy vấn động', ()
 		const { response, body, text } = await request(`/items/posts?${params}`, { headers: bearer(testerToken) });
 		assert.ok([200, 400].includes(response.status), `Kỳ vọng HTTP 200 hoặc 400; nhận ${response.status}.`);
 		assertNoSensitiveError(text);
+
 		if (response.status === 200) {
 			assert.ok(Array.isArray(body?.data));
-			assert.ok(body.data.every((item) => item.title === payload), 'Payload đã làm bộ lọc trả về item không khớp.');
+
+			assert.ok(
+				body.data.every((item) => item.title === payload),
+				'Payload đã làm bộ lọc trả về item không khớp.',
+			);
 		}
 	});
 });
