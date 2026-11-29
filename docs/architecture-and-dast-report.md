@@ -317,10 +317,11 @@ trong hook cleanup của suite. Từ repository root, chạy bằng
 **Validation:** Node 22.23.5 đã được tải và xác minh trong session; `pnpm install --frozen-lockfile`, build sandbox
 dependencies và build E2E thành công. Lần chạy đúng lệnh với Node 22.23.5/Vitest 4.1.11 tìm thấy 19 test nhưng sandbox
 không khởi động do Docker Engine không chạy; toàn bộ 19 test bị skip trước khi assertion nào thực thi. Kết quả/trace
-được lưu tại `artifacts/cluster-1/automated-e2e.log`. Docker Desktop chưa khởi động được; chẩn đoán trước đó cho thấy
-Windows **Virtual Machine Platform** đang tắt, cần quyền quản trị và restart để bật. Chưa thực hiện thay đổi hệ thống.
-Postman chưa khả dụng trong môi trường hiện tại và instance local không phản hồi; do đó không có request Postman thực tế hoặc ảnh chụp UI. Collection
-ở `tests/postman/member-3-file-api.postman_collection.json` là mẫu, không phải bằng chứng chạy.
+được lưu tại `artifacts/cluster-1/automated-e2e.log`. Sau lần chạy này, Windows **Virtual Machine Platform** đã được bật
+qua DISM với mã thoát `3010` (cần restart); restart đã được lên lịch và chưa có lần chạy E2E sau restart.
+Postman 12.38.6 đã được cài từ nguồn Winget chính thức, nhưng chưa gửi request; instance local chưa phản hồi trong lần
+kiểm tra. Vì vậy chưa có log/ảnh Postman. Collection ở `tests/postman/member-3-file-api.postman_collection.json` là
+mẫu, không phải bằng chứng chạy.
 
 ### Kiểm tra thủ công bằng Postman
 
