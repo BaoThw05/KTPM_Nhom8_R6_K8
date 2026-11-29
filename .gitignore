@@ -23,6 +23,7 @@ coverage/
 npm-debug.log
 debug
 .clinic
+/artifacts/
 
 # IDEs / Editors
 .devcontainer/
