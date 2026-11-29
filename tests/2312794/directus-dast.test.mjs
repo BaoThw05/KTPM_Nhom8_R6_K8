@@ -79,7 +79,7 @@ function assertNoSensitiveError(text) {
 	}
 }
 
-describe('Kiểm thử Thành viên 2: phân quyền và truy vấn động', () => {
+describe('Kiểm thử: phân quyền và truy vấn động', () => {
 	let adminToken;
 	let testerToken;
 

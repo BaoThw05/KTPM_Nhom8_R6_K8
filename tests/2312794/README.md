@@ -48,17 +48,22 @@ pnpm test:dast:member2 2>&1 | Tee-Object .\artifacts\member-2-node-test.log
 Lệnh Node.js trực tiếp tương đương:
 
 ```powershell
-node --test --test-reporter=spec .\tests\member-2\member-2.test.mjs
+node --test --test-reporter=spec .\tests\member-2\directus-dast.test.mjs
 ```
 
 Để tạo báo cáo JUnit cho CI:
 
 ```powershell
-node --test --test-reporter=junit .\tests\member-2\member-2.test.mjs > .\artifacts\member-2-junit.xml
+node --test --test-reporter=junit .\tests\member-2\directus-dast.test.mjs > .\artifacts\member-2-junit.xml
 ```
 
 Đính kèm log đầu ra và báo cáo JUnit vào Phần G. Bộ test này bao phủ 3/3 test case của Thành viên 2; không dùng kết quả
-của nó để khẳng định 9/9 test case toàn nhóm đã đạt.
+của nó để khẳng định các test của thành viên khác đã đạt.
+
+Từ thư mục gốc repository, `pnpm test:dast` chạy tường minh ba bộ Node DAST, tổng cộng 9 test. Không dùng `node --test`
+trần ở repo root: Node tự dò thêm các file `.test.ts` của Vitest vốn cần resolver của Vitest. Test E2E filename/path
+hiện có thể chạy riêng bằng `pnpm test:e2e:files`; test này cần `pnpm install`, `pnpm build` và Docker theo
+[hướng dẫn E2E](../e2e/readme.md).
 
 ### Kết quả lần chạy hiện tại
 
