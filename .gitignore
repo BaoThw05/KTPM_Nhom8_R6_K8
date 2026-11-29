@@ -3,6 +3,7 @@
 
 # Dependencies
 node_modules/
+.pnpm-store/
 
 # Builds / Caches
 dist/
@@ -16,11 +17,14 @@ coverage/
 # Dotenv configs
 .env
 .env.*
+!.env.dast.example
+.env.dast
 
 # Logs
 npm-debug.log
 debug
 .clinic
+/artifacts/
 
 # IDEs / Editors
 .devcontainer/

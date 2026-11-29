@@ -78,6 +78,7 @@ describe('ImportService', () => {
 		.build();
 
 	beforeEach(() => {
+		cache.importCount = 0;
 		envConfig.CACHE_AUTO_PURGE = false;
 
 		db = knex.default({ client: MockClient }) as unknown as Knex;
@@ -279,6 +280,7 @@ describe('ImportService', () => {
 			await expect(promise).resolves.toBeUndefined();
 
 			await notifyPromise;
+			await vi.waitFor(() => expect(cache.importCount).toEqual(0));
 
 			expect(NotificationsService.prototype.createOne).toHaveBeenLastCalledWith({
 				message: `Hello Unknown User,\n\nYour import in test_collection has been successful.\n`,
@@ -325,6 +327,7 @@ describe('ImportService', () => {
 			await expect(promise).resolves.toBeUndefined();
 
 			await notifyPromise;
+			await vi.waitFor(() => expect(cache.importCount).toEqual(0));
 
 			expect(NotificationsService.prototype.createOne).toHaveBeenLastCalledWith({
 				message: `Hello Unknown User,\n\nYour import in test_collection has failed.\n\n\n`,
@@ -380,6 +383,7 @@ describe('ImportService', () => {
 			expect(order[0]).toBe('request-body-consumed');
 
 			await importDone;
+			await vi.waitFor(() => expect(cache.importCount).toEqual(0));
 		};
 
 		test('background JSON import consumes the request body before sending the response', async () => {
