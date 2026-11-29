@@ -9,7 +9,11 @@
 		"lint": "eslint --cache .",
 		"lint:style": "stylelint '**/*.{css,scss,vue}' --ignore-path .gitignore --cache",
 		"test": "pnpm --recursive test",
-		"test:dast:member2": "node --test --test-reporter=spec tests/member-2/member-2.test.mjs",
+		"test:dast": "pnpm run test:dast:node",
+		"test:dast:node": "node --test --test-concurrency=2 --test-reporter=spec tests/directus-dast-suite/directus-dast.test.mjs tests/2312794/directus-dast.test.mjs tests/2312779/file-api.test.mjs",
+		"test:dast:member2": "node --test --test-reporter=spec tests/2312794/directus-dast.test.mjs",
+		"test:dast:member3": "node --test --test-reporter=spec tests/2312779/file-api.test.mjs",
+		"test:e2e:files": "pnpm --filter e2e exec vitest run --project sqlite tests/endpoints/files/filename-disk.test.ts",
 		"test:coverage": "pnpm --recursive test:coverage"
 	},
 	"devDependencies": {
