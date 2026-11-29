@@ -290,8 +290,9 @@ lỗ hổng. Ghi lại tag/digest image ZAP thực tế vì tag `stable` có th�
 
 ## E. Cụm 1 — Quản lý tệp và Cổng API
 
-> **Trạng thái:** đặc tả và ba test tự động đã được bổ sung; chưa có kết quả chạy test, kiểm tra Postman hoặc log/ảnh
-> minh chứng. Yêu cầu ban đầu cũng gọi nhóm nội dung này là “Cụm 3”; ở đây giữ nhãn “Cụm 1” theo yêu cầu hiện tại.
+> **Trạng thái:** đặc tả và ba test tự động đã được bổ sung; collection Postman đã chuẩn bị nhưng chưa được chạy.
+> Chưa có log/ảnh chụp kết quả thủ công. Bảng phân công gọi FILE/API là Cụm 3 (Member 3), trong khi một yêu cầu
+> tiếp theo gọi nhóm này là Cụm 1; các bảng bên dưới ghi rõ sự khác biệt thay vì gộp nhầm các cụm.
 
 Các request phải nhắm tới instance local/được nhóm cho phép kiểm thử. Dùng test account và collection/file fixture
 riêng; không đưa token, mật khẩu hoặc dữ liệu cá nhân vào log/ảnh chia sẻ.
@@ -310,20 +311,24 @@ riêng; không đưa token, mật khẩu hoặc dữ liệu cá nhân vào log/�
 - [ ] Ghi rõ tên file, lệnh chạy, môi trường và kết quả thật; không đánh dấu PASS chỉ vì test đã được khai báo.
 
 Ba test nằm trong `tests/e2e/tests/endpoints/files/files.sb.test.ts`, chạy trong sandbox riêng; FILE-01 dọn file đã upload
-trong hook cleanup của suite. Chạy bằng `pnpm --filter e2e exec vitest run --project sqlite-sb tests/e2e/tests/endpoints/files/files.sb.test.ts`.
+trong hook cleanup của suite. Từ repository root, chạy bằng
+`pnpm --filter e2e exec vitest run --project sqlite-sb tests/endpoints/files/files.sb.test.ts` với Node 22 trên PATH.
 
 **Validation:** Node 22.23.5 đã được tải và xác minh trong session; `pnpm install --frozen-lockfile`, build sandbox
-dependencies và build E2E thành công. Vitest đã phát hiện 19 test trong suite, nhưng không chạy được vì sandbox không
-khởi động: Docker Engine chưa hoạt động. Docker Desktop báo Windows **Virtual Machine Platform** đang tắt; bật tính
-năng này cần PowerShell quyền quản trị và restart Windows. Chưa thực hiện thay đổi đó, nên không ghi nhận test nào PASS.
-`http://localhost:8055/server/ping` không phản hồi; chưa có Postman khả dụng, do đó chưa gửi request thủ công hay lưu
-log/ảnh minh chứng.
+dependencies và build E2E thành công. Lần chạy đúng lệnh với Node 22.23.5/Vitest 4.1.11 tìm thấy 19 test nhưng sandbox
+không khởi động do Docker Engine không chạy; toàn bộ 19 test bị skip trước khi assertion nào thực thi. Kết quả/trace
+được lưu tại `artifacts/cluster-1/automated-e2e.log`. Docker Desktop chưa khởi động được; chẩn đoán trước đó cho thấy
+Windows **Virtual Machine Platform** đang tắt, cần quyền quản trị và restart để bật. Chưa thực hiện thay đổi hệ thống.
+Postman chưa khả dụng trong môi trường hiện tại và instance local không phản hồi; do đó không có request Postman thực tế hoặc ảnh chụp UI. Collection
+ở `tests/postman/member-3-file-api.postman_collection.json` là mẫu, không phải bằng chứng chạy.
 
 ### Kiểm tra thủ công bằng Postman
 
+- [ ] Import `tests/postman/member-3-file-api.postman_collection.json`; đặt `baseUrl`, token thử nghiệm, hai Origin
+  theo allowlist thực tế, và `fixtureName`. Không lưu token thật khi export collection.
 - [ ] Tạo request `POST {{baseUrl}}/files`, chọn `form-data`, thêm key `file` kiểu **File**, đính kèm fixture an toàn.
 - [ ] Gửi một lần với token test có quyền (FILE-01), rồi gửi lại không có Authorization (FILE-02); đối chiếu status,
-  response body và việc file có/không tồn tại.
+  response body và chạy request kiểm tra không có bản ghi file bằng token audit/admin riêng.
 - [ ] Gửi `OPTIONS` tới route API với Origin nằm trong allowlist và một Origin ngoài allowlist; kiểm tra
   `Access-Control-Allow-Origin`, method và headers được cho phép.
 - [ ] Gửi request lỗi đầu vào vô hại; kiểm tra status/body không lộ stack trace hoặc dữ liệu nhạy cảm.
@@ -331,7 +336,8 @@ log/ảnh minh chứng.
   minh chứng vào `artifacts/cluster-1/`. Chỉ ghi nhận kết quả sau khi request thực sự chạy; không lưu secret trong
   collection hoặc ảnh.
 
-**Bằng chứng hiện có:** chưa được cung cấp trong repository. Các bước trên là checklist, không phải kết quả kiểm thử.
+**Bằng chứng hiện có:** log chạy tự động bị chặn bởi Docker được lưu tại `artifacts/cluster-1/automated-e2e.log`.
+Chưa có log/ảnh Postman; collection và checklist không được tính là kết quả kiểm thử.
 
 ## F. Hướng dẫn tổng hợp findings cấu hình
 
@@ -351,13 +357,14 @@ che giá trị. Sau khi sửa, chạy lại probe/scan phù hợp và liên kế
 
 Điền số liệu từ kết quả thực thi và bằng chứng của từng cụm. `Chưa có dữ liệu` không tương đương với 0% hoặc PASS.
 
-| Cụm | Test case đã đặc tả | Test đã chạy | PASS | FAIL | BLOCKED / chưa chạy | Coverage (đã chạy / đã đặc tả) | Bằng chứng |
-| ---- | ------------------- | ------------ | ---- | ---- | ------------------- | ------------------------------ | --------- |
-| Cụm 3 (nhãn trong yêu cầu ban đầu; cần xác nhận khác Cụm 1 hay không) | Chưa có dữ liệu | Chưa có dữ liệu | — | — | Chưa có dữ liệu | Chưa tính được | Chưa cung cấp |
-| Cụm 2 | Chưa có dữ liệu | Chưa có dữ liệu | — | — | Chưa có dữ liệu | Chưa tính được | Chưa cung cấp |
-| Cụm 1 — FILE/API | 3 (FILE-01, FILE-02, API-01) | 0 được xác nhận | 0 được xác nhận | 0 được xác nhận | 3 chưa có bằng chứng chạy | 0/3 đã xác nhận | Chưa có Postman log/ảnh |
-| **Tổng** | **Chưa đủ dữ liệu** | **Chưa đủ dữ liệu** | **Chưa đủ dữ liệu** | **Chưa đủ dữ liệu** | **Chưa đủ dữ liệu** | **Chưa tính được** | **Cần bổ sung bằng chứng cả ba cụm** |
+| Cụm | Test case được giao/đặc tả | Test đã chạy | PASS | FAIL | BLOCKED / chưa chạy | Coverage (đã chạy / được giao) | Bằng chứng |
+| ---- | --------------------------- | ------------ | ---- | ---- | ------------------- | ----------------------------- | --------- |
+| Cụm 1 — AUTH (Member 1) | 3 được giao; chưa có kết quả trong tài liệu này | Chưa có dữ liệu | Chưa có dữ liệu | Chưa có dữ liệu | Chưa có dữ liệu | Chưa tính được | Chưa cung cấp |
+| Cụm 2 — QUERY/permission (Member 2) | 3 được giao; chưa có kết quả trong tài liệu này | Chưa có dữ liệu | Chưa có dữ liệu | Chưa có dữ liệu | Chưa có dữ liệu | Chưa tính được | Chưa cung cấp |
+| Cụm 3 — FILE/API (Member 3; yêu cầu khác gọi là Cụm 1) | 3 đặc tả và có test tự động | 0 assertion chạy; suite bị chặn lúc setup | 0 được xác nhận | 0 được xác nhận | 3 — Docker Engine chưa chạy | 0/3 = 0% đã xác nhận chạy | Collection có sẵn; log setup lỗi đã lưu; chưa có ảnh Postman |
+| **Tổng** | **9 test case được giao; chưa xác nhận đủ đặc tả** | **Chưa đủ dữ liệu** | **Chưa đủ dữ liệu** | **Chưa đủ dữ liệu** | **Ít nhất 3 blocked; Cụm 1/2 chưa có dữ liệu** | **Chưa tính được tổng** | **Cần kết quả và bằng chứng Cụm 1/2, cùng log/ảnh thủ công FILE/API** |
 
-Coverage theo test case = số test case đã chạy có kết quả lưu được / tổng số test case đã đặc tả. Báo cáo riêng tỷ lệ
-PASS trên số đã chạy để không làm các test chưa chạy biến mất khỏi mẫu số. Cập nhật bảng sau khi nhập kết quả của Cụm 1,
-Cụm 2, test tự động FILE/API và kiểm tra Postman; liên kết log/ảnh đã loại credential, PII.
+Coverage theo test case = số test case đã chạy có kết quả lưu được / tổng số test case được giao/đặc tả. Báo cáo riêng
+tỷ lệ PASS trên số đã chạy để không làm các test chưa chạy biến mất khỏi mẫu số. Cụm FILE/API hiện có 0/3 test được xác
+nhận chạy; con số này không phải kết quả PASS. Cập nhật tổng sau khi có kết quả Cụm 1/2 và chạy Postman; liên kết log/ảnh
+đã loại credential, PII.
