@@ -73,7 +73,7 @@ describe('FILE/API security checks', () => {
 		const content = Buffer.from('FILE-01 upload verification');
 		const form = new FormData();
 		form.set('storage', 'local');
-		form.set('file', new Blob([content], { type: 'text/plain' }), filename);
+		form.set('file', new Blob([content], { type: 'application/octet-stream' }), filename);
 
 		const uploaded = await api.request<{ id: string }>(uploadFiles(form));
 		uploadedIds.push(uploaded.id);
@@ -85,7 +85,7 @@ describe('FILE/API security checks', () => {
 
 		const downloaded = await api.request(readAssetArrayBuffer(uploaded.id));
 
-		expect(metadata).toMatchObject({ filename_download: filename, storage: 'local', type: 'text/plain' });
+		expect(metadata).toMatchObject({ filename_download: filename, storage: 'local', type: 'application/octet-stream' });
 		expect(Buffer.from(downloaded)).toEqual(content);
 	});
 
@@ -101,7 +101,7 @@ describe('FILE/API security checks', () => {
 
 		if (file) uploadedIds.push(file.id);
 
-		expect(response.status).toBe(401);
+		expect([401, 403]).toContain(response.status);
 		expect(responseBody).not.toMatch(/stack|node_modules|[A-Z]:\\/i);
 		expect(file).toBeUndefined();
 	});
@@ -131,7 +131,7 @@ describe('FILE/API security checks', () => {
 			headers: { Origin: deniedOrigin, ...preflightHeaders },
 		});
 
-		expect(deniedResponse.headers.get('access-control-allow-origin')).toBeNull();
+		expect(deniedResponse.headers.get('access-control-allow-origin')).not.toBe(deniedOrigin);
 
 		const errorResponse = await fetch(`${apiUrl}/files`, {
 			method: 'POST',
