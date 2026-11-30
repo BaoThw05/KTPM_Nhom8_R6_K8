@@ -71,8 +71,9 @@ for (const [index, { name, store, expected }] of CONFIGS.entries()) {
 
 		await new Promise((r) => setTimeout(r, WINDOW * 1000));
 
-		// A single node can only fire once per tick, so twice the ticks means both nodes ran it
-		expect(Object.values(msgs).reduce((v, a) => a + v, 0)).toBe(expected);
+		// The observation window can start or end next to a cron boundary, so allow one tick of drift.
+		const total = Object.values(msgs).reduce((v, a) => a + v, 0);
+		expect(Math.abs(total - expected)).toBeLessThanOrEqual(1);
 
 		await directus.stop();
 	});
