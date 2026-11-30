@@ -39,6 +39,8 @@ async function findFileByDownloadName(filenameDownload: string) {
 
 beforeAll(async () => {
 	directus = await useSandbox(database, {
+		dev: false,
+		watch: false,
 		port: sandboxPort(0),
 		inspect: false,
 		prefix: `files-security-${getUID()}`,
@@ -49,6 +51,7 @@ beforeAll(async () => {
 			LICENSE_KEY: LICENSE_KEYS.UNLIMITED,
 			NODE_ENV: 'production',
 		},
+		docker: { keep: false },
 		extras: { license: true },
 		cache: false,
 		knex: true,
