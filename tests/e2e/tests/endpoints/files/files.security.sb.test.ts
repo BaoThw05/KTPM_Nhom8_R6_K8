@@ -17,7 +17,6 @@ import { getUID } from '@utils/getUID.js';
 import { sandboxPort } from '@utils/sandbox-port.js';
 import { useSandbox } from '@utils/sandbox.js';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
-import { LICENSE_KEYS } from '../../license/__fixtures__/licenses.js';
 
 let directus: Awaited<ReturnType<typeof sandbox>>;
 let api: DirectusClient<unknown> & RestClient<unknown>;
@@ -48,11 +47,9 @@ beforeAll(async () => {
 			CORS_ENABLED: 'true',
 			CORS_ORIGIN: 'https://allowed.example',
 			DB_FILENAME: `directus_test_${getUID()}.db`,
-			LICENSE_KEY: LICENSE_KEYS.UNLIMITED,
 			NODE_ENV: 'production',
 		},
 		docker: { keep: false },
-		extras: { license: true },
 		cache: false,
 		knex: true,
 	});
