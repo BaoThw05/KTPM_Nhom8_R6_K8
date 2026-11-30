@@ -13,6 +13,15 @@ const { collections } = await useSnapshot<Schema>(api, snapshot);
 if (options.extras?.redis) {
 	test('subscribing to websockets', async () => {
 		const { subscription, unsubscribe } = await api.subscribe(collections.plants);
+		const initResult = await subscription.next();
+
+		expect(initResult).toMatchObject({
+			done: false,
+			value: {
+				type: 'subscription',
+				event: 'init',
+			},
+		});
 
 		const created = await api.request(
 			createItem(collections.plants, {

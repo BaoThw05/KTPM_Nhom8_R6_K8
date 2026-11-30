@@ -42,6 +42,9 @@ async function subscribe(id: string, event?: 'create' | 'update' | 'delete') {
 		},
 	});
 
+	// graphql-transport-ws has no subscribe acknowledgement; let the server register the iterator before mutations.
+	await new Promise((resolve) => setTimeout(resolve, 250));
+
 	return (match?: (payload: any) => boolean) =>
 		socket
 			.next((message) => message.id === id && message.type === 'next' && (!match || match(message.payload)))

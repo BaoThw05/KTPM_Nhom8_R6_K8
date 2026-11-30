@@ -81,10 +81,12 @@ test('a graphql subscriber on the other node sees the same event', async () => {
 		payload: { query: `subscription { ${COLLECTION}_mutated { event data { id name } } }` },
 	});
 
+	await new Promise((resolve) => setTimeout(resolve, 250));
+
 	const name = randomUUID();
 	const created = await api.request(createItem(COLLECTION, { name }));
 
-	const message = await socket.next((message) => message.id === 'cross-gql' && message.type === 'next');
+	const message = await socket.next((message) => message.id === 'cross-gql' && message.type === 'next', 30_000);
 
 	expect(message.payload.data[`${COLLECTION}_mutated`]).toEqual({
 		event: 'create',

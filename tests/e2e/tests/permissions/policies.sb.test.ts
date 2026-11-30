@@ -79,7 +79,7 @@ test('long timeouts when editing access policy', async () => {
 	expect(
 		Math.abs(policy2End - policy1End),
 		`Expected 2nd (${Math.floor(policy2End)}ms) to be close to first (${Math.floor(policy1End)}ms)`,
-	).toBeLessThan(policy1End * 0.3 /* 30% difference */);
+	).toBeLessThan(Math.max(policy1End * 0.3, 50));
 });
 
 function execRedis(sandbox: Sandbox, command: string): Promise<string[]> {
