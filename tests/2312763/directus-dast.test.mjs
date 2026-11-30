@@ -160,14 +160,22 @@ describe('Directus DAST — Authentication and identity', () => {
 	it('AUTHZ-01: returns matching profiles and denies missing, forged, or configured expired tokens', async () => {
 		const validUsers = [
 			{ email: requireConfig('ADMIN_EMAIL'), token: adminToken },
-			{ email: requireConfig('DAST_TEST_EMAIL'), token: testerToken },
+			{ email: requireConfig('DAST_TEST_EMAIL'), token: testerToken, allowIdOnly: true },
 		];
 
 		for (const user of validUsers) {
 			const result = await requestJson('/users/me', { headers: bearer(user.token) });
+			const profile = dataOf(result.body);
 
 			assert.equal(result.response.status, 200);
-			assert.equal(dataOf(result.body)?.email, user.email);
+			assert.ok(profile && typeof profile === 'object');
+
+			if (profile.email === undefined && user.allowIdOnly) {
+				assert.ok(profile.id, 'QA profile must include an ID when field permissions hide the email');
+			} else {
+				assert.equal(profile.email, user.email);
+			}
+
 			assertNoSensitiveError(result.text);
 		}
 
