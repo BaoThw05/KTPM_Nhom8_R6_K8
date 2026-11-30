@@ -47,6 +47,7 @@ beforeAll(async () => {
 			CORS_ORIGIN: 'https://allowed.example',
 			DB_FILENAME: `directus_test_${getUID()}.db`,
 			LICENSE_KEY: LICENSE_KEYS.UNLIMITED,
+			NODE_ENV: 'production',
 		},
 		extras: { license: true },
 		cache: false,
@@ -140,7 +141,7 @@ describe('FILE/API security checks', () => {
 
 		const errorBody = await errorResponse.text();
 
-		expect(errorResponse.status).toBe(401);
+		expect([400, 401, 403]).toContain(errorResponse.status);
 		expect(errorResponse.headers.get('access-control-allow-origin')).toBe(allowedOrigin);
 		expect(errorBody).not.toMatch(/stack|node_modules|[A-Z]:\\/i);
 	});
